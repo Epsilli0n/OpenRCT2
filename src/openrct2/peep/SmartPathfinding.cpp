@@ -519,7 +519,7 @@ namespace OpenRCT2::SmartPathfinding
             return kInvalidDirection;
         }
         state.assignments[id] = { Key(state.nodes[best].location), bestJob };
-        staff.windowInvalidateFlags |= PEEP_INVALIDATE_PEEP_ACTION;
+        staff.windowInvalidateFlags.set(PeepInvalidateFlag::action);
         return directions[best];
     }
 

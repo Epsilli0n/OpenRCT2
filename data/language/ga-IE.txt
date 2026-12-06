@@ -2661,7 +2661,6 @@ STR_5561    :Theip ar lódáil teanga
 STR_5562    :Rabhadh!
 STR_5563    :Tá an ghné seo éagobhsaí faoi láthair, bí an-chúramach.
 STR_5566    :Pasfhocal:
-STR_5567    :Fógair
 STR_5568    :Teastaíonn Pasfhocal
 STR_5569    :Teastaíonn pasfhocal ón bhfreastalaí seo
 STR_5570    :Faigh Freastalaí
@@ -2731,10 +2730,7 @@ STR_5637    :Ní féidir é seo a dhéanamh…
 STR_5638    :Cead diúltaithe
 STR_5639    :Taispeáin liosta na n-imreoirí
 STR_5640    :Bainistigh grúpaí
-STR_5641    :Grúpa Réamhshocraithe:
 STR_5642    :Grúpa
-STR_5643    :Cuir Grúpa leis
-STR_5644    :Bain an Grúpa
 STR_5645    :Comhrá
 STR_5646    :Coigeartaigh Talamh
 STR_5647    :Scoránaigh Sos
@@ -2765,7 +2761,6 @@ STR_5705    :Ní féidir é a chur leis an ngrúpa seo
 STR_5706    :Ní féidir grúpa a bhfuil imreoirí ann a bhaint
 STR_5707    :Ní féidir an grúpa seo a athrú
 STR_5708    :Ní féidir an grúpa a bhfuil an t-óstach ann a athrú
-STR_5709    :Athainmnigh
 STR_5710    :Ainm Grúpa
 STR_5711    :Iontráil ainm nua ar an ngrúpa seo:
 STR_5712    :Ní féidir cead a athrú mura bhfuil an cead sin agat féin
@@ -2774,7 +2769,7 @@ STR_5714    :Taispeáin fuinneog na roghanna
 STR_5715    :Cluiche Nua
 STR_5716    :Ní cheadaítear i mód ilimreoirí
 # For identifying client network version in server list window
-STR_5717    :Leagan líonra: {STRING}
+STR_5717    :Leagan líonra: {BLACK}{STRING}
 STR_5718    :Leagan líonra: {STRING}
 STR_5719    :Grianmhar
 STR_5720    :Leathscamallach
@@ -2838,7 +2833,6 @@ STR_5783    :{WINDOW_COLOUR_2}Cnámhscéal Faoi Ghlas
 STR_5784    :{BLACK}Críochnaigh cnámhscéalta níos luaithe chun an cnámhscéal seo a dhíghlasáil.
 STR_5785    :Ní féidir ainm nua a chur ar ghrúpa…
 STR_5786    :Ainm grúpa neamhbhailí
-STR_5787    :{COMMA32} imreoirí ar líne
 STR_5788    :Gnátheatramh scrúdaithe:
 STR_5789    :Díchumasaigh éifeacht tintrí
 STR_5790    :Scoránaítear praghsáil ar stíl RCT1{NEWLINE}(m.sh. praghas marcaíochta agus praghas iontrála araon)
@@ -3874,3 +3868,18 @@ STR_7081    :Airgead
 STR_7082    :Suiteáladh dearadh ráille go rathúil
 STR_7083    :Bhí dearadh ráille suiteáilte cheana féin
 STR_7084    :Roghnóir stíle talún. Cliceáil ar aon tíl ar an mapa chun an stíl chéanna a roghnú don choigeartú talún.
+STR_7085    :Ceangail le freastalaí ilimreoirí
+STR_7086    :Óstáil freastalaí nua
+STR_7087    :Tosaigh ó chnámhscéal…
+STR_7088    :Tosaigh ó chluiche sábháilte…
+STR_7089    :Fógair d’fhreastalaí go poiblí ar liosta freastalaithe OpenRCT2
+STR_7090    :Imreoirí ar líne: {BLACK}{COMMA32}
+STR_7091    :Nua
+STR_7092    :Bain
+STR_7093    :Athainmnigh
+STR_7094    :Cuir ceadanna an ghrúpa in eagar:
+STR_7095    :Bainistigh grúpaí:
+STR_7096    :Grúpa réamhshocraithe d’imreoirí nua:
+STR_7097    :Oscail an fhuinneog thaighde chun tuilleadh marcaíochtaí agus radharcra a thaighde, tosaíochtaí a shocrú agus ciste a shocrú.
+STR_7098    :Socraigh tosaíochtaí le haghaidh taighde ⁊ forbartha
+STR_7099    :Socraigh ciste le haghaidh taighde ⁊ forbartha

@@ -79,7 +79,7 @@ namespace OpenRCT2
 
         uint8_t researchFundingLevel;
         uint8_t researchFundingMultiplier = 1;
-        uint8_t researchPriorities;
+        ResearchPriorities researchPriorities;
         uint16_t researchProgress;
         uint8_t researchProgressStage;
         uint8_t researchExpectedMonth;

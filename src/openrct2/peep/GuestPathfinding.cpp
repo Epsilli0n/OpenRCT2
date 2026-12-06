@@ -1954,7 +1954,7 @@ namespace OpenRCT2::PathFinding
                 // Stop repeatedly pursuing a destination with no connected route.
                 peep.guestHeadingToRideId = RideId::GetNull();
                 peep.resetPathfindGoal();
-                peep.windowInvalidateFlags |= PEEP_INVALIDATE_PEEP_ACTION;
+                peep.windowInvalidateFlags.set(PeepInvalidateFlag::action);
             }
         }
 

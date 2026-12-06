@@ -14,6 +14,7 @@
 #include <openrct2/ParkImporter.h>
 #include <openrct2/actions/GameActionRunner.h>
 #include <openrct2/actions/park/ParkSetResearchFundingAction.h>
+#include <openrct2/core/DataSerialiser.h>
 #include <openrct2/core/EnumUtils.hpp>
 #include <openrct2/core/MemoryStream.h>
 #include <openrct2/localisation/Language.h>
@@ -30,6 +31,11 @@ using namespace OpenRCT2;
 class ResearchFundingTests : public testing::Test
 {
 protected:
+    static constexpr ResearchPriorities kAllPriorities{
+        ResearchCategory::transport, ResearchCategory::gentle, ResearchCategory::rollercoaster, ResearchCategory::thrill,
+        ResearchCategory::water, ResearchCategory::shop, ResearchCategory::sceneryGroup
+    };
+
     std::unique_ptr<IContext> context;
     LegacyScene previousScene;
     bool previousSilentResearch;
@@ -79,11 +85,11 @@ protected:
         state.researchLastItem.reset();
         state.researchFundingLevel = RESEARCH_FUNDING_MAXIMUM;
         state.researchFundingMultiplier = 1;
-        state.researchPriorities = 0x7f;
+        state.researchPriorities = kAllPriorities;
         state.currentTicks = 4096;
     }
 
-    GameActions::Status SetFunding(uint8_t option, uint32_t priorities = 0x7f)
+    GameActions::Status SetFunding(uint8_t option, ResearchPriorities priorities = kAllPriorities)
     {
         auto& state = getGameState();
         GameActions::ParkSetResearchFundingAction action(priorities, option);
@@ -145,6 +151,26 @@ TEST_F(ResearchFundingTests, EachMultiplierFinishesResearchAtTheMatchingSpeed)
     }
 }
 
+TEST_F(ResearchFundingTests, ReadsFundingCommandsFromEarlierForkReplays)
+{
+    using GameActions::GameAction;
+    GameActions::ParkSetResearchFundingAction action;
+    DataSerialiser writer(true);
+    action.GameAction::Serialise(writer);
+    writer << uint32_t{ EnumToFlag(ResearchCategory::gentle) } << uint8_t{ RESEARCH_FUNDING_MAXIMUM + 3 };
+
+    auto& stream = writer.getStream();
+    stream.SetPosition(0);
+    DataSerialiser reader(false, stream);
+    action.DeserialiseLegacyReplay(reader);
+    EXPECT_EQ(stream.GetPosition(), stream.GetLength());
+
+    auto& state = getGameState();
+    ASSERT_EQ(action.Execute(state, state.park).error, GameActions::Status::ok);
+    EXPECT_EQ(state.researchPriorities, ResearchPriorities{ ResearchCategory::gentle });
+    EXPECT_EQ(state.researchFundingMultiplier, 4);
+}
+
 TEST_F(ResearchFundingTests, ChangingFundingRefreshesDateAndPreservesProgressAndPriorityEdits)
 {
     auto& state = getGameState();
@@ -159,8 +185,9 @@ TEST_F(ResearchFundingTests, ChangingFundingRefreshesDateAndPreservesProgressAnd
     EXPECT_LT(state.researchExpectedDay, originalDay);
     EXPECT_EQ(state.researchProgress, 12345);
     EXPECT_EQ(state.researchProgressStage, RESEARCH_STAGE_DESIGNING);
-    ASSERT_EQ(SetFunding(ResearchGetFundingOption(state), 1), GameActions::Status::ok);
-    EXPECT_EQ(state.researchPriorities, 1);
+    const ResearchPriorities priorities{ ResearchCategory::transport };
+    ASSERT_EQ(SetFunding(ResearchGetFundingOption(state), priorities), GameActions::Status::ok);
+    EXPECT_EQ(state.researchPriorities, priorities);
     EXPECT_EQ(state.researchFundingMultiplier, 2);
     EXPECT_EQ(state.researchProgress, 12345);
     EXPECT_NE(SetFunding(kResearchFundingOptionCount), GameActions::Status::ok);

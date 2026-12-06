@@ -231,7 +231,7 @@ namespace OpenRCT2::GameActions
                     guest->headForParkExit();
                     guest->resetPathfindGoal();
                     guest->peepFlags.unset(PeepFlag::parkEntranceChosen);
-                    guest->windowInvalidateFlags |= PEEP_INVALIDATE_PEEP_ACTION;
+                    guest->windowInvalidateFlags.set(PeepInvalidateFlag::action);
 
                     // Leave queues normally, but let guests already boarding or riding finish safely.
                     if (guest->state == PeepState::queuing)
@@ -302,6 +302,7 @@ namespace OpenRCT2::GameActions
                 break;
             case CheatType::haveFun:
                 gameState.scenarioOptions.objective.Type = Scenario::ObjectiveType::haveFun;
+                gameState.scenarioCompletedCompanyValue = kMoney64Undefined;
                 break;
             case CheatType::setForcedParkRating:
                 Park::SetForcedRating(park, _param1);

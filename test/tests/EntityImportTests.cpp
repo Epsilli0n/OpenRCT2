@@ -21,6 +21,7 @@
 #include <openrct2/entity/EntityRegistry.h>
 #include <openrct2/entity/Guest.h>
 #include <openrct2/object/ObjectManager.h>
+#include <openrct2/ride/Ride.h>
 #include <openrct2/world/MapAnimation.h>
 #include <openrct2/world/Park.h>
 
@@ -116,7 +117,7 @@ TEST_F(EntityImportTests, DisableGuestCrowdingClearsOnlyCrowdingThoughts)
     guest->insertNewThought(PeepThoughtType::thirsty);
     auto firstThought = guest->thoughts[0];
     auto lastThought = guest->thoughts[2];
-    guest->windowInvalidateFlags = 0;
+    guest->windowInvalidateFlags.clearAll();
 
     GameActions::CheatSetAction enable(CheatType::disableGuestCrowding, 1);
     EXPECT_EQ(enable.Query(gameState, gameState.park).error, GameActions::Status::ok);
@@ -128,7 +129,7 @@ TEST_F(EntityImportTests, DisableGuestCrowdingClearsOnlyCrowdingThoughts)
     EXPECT_EQ(guest->thoughts[1].item, lastThought.item);
     for (size_t i = 2; i < guest->thoughts.size(); i++)
         EXPECT_EQ(guest->thoughts[i].type, PeepThoughtType::none);
-    EXPECT_NE(guest->windowInvalidateFlags & PEEP_INVALIDATE_PEEP_THOUGHTS, 0);
+    EXPECT_TRUE(guest->windowInvalidateFlags.has(PeepInvalidateFlag::thoughts));
 
     GameActions::CheatSetAction disable(CheatType::disableGuestCrowding, 0);
     EXPECT_EQ(disable.Execute(gameState, gameState.park).error, GameActions::Status::ok);
@@ -167,6 +168,7 @@ TEST_F(EntityImportTests, DisableGuestCrowdingPersistsAndDefaultsOffForOlderSave
 
 TEST_F(EntityImportTests, DisableGuestCrowdingRemovesPopulationArrivalPenalties)
 {
+    RideInitAll();
     auto& gameState = getGameState();
     auto& park = gameState.park;
     gameState.peepSpawns.clear();

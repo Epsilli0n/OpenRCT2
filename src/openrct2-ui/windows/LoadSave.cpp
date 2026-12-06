@@ -790,10 +790,13 @@ namespace OpenRCT2::Ui::Windows
                     break;
 
                 case WIDX_PARENT_FOLDER:
-                    PopulateList(_parentDirectory, _extensionPattern);
+                {
+                    const std::string directory = _parentDirectory;
+                    PopulateList(directory, _extensionPattern);
                     initScrollWidgets();
                     numListItems = static_cast<uint16_t>(_listItems.size());
                     break;
+                }
 
                 case WIDX_NEW_FOLDER:
                     WindowTextInputRawOpen(
@@ -1080,7 +1083,7 @@ namespace OpenRCT2::Ui::Windows
 
                 StringId stringId = STR_BLACK_STRING;
 
-                // If hovering over item, change the color and fill the backdrop.
+                // If hovering over item, change the colour and fill the backdrop.
                 if (i == selectedListItem)
                 {
                     stringId = STR_WINDOW_COLOUR_2_STRINGID;

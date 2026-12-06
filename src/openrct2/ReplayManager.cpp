@@ -18,6 +18,7 @@
 #include "ParkImporter.h"
 #include "PlatformEnvironment.h"
 #include "actions/GameActionRunner.h"
+#include "actions/park/ParkSetResearchFundingAction.h"
 #include "config/Config.h"
 #include "core/Compression.h"
 #include "core/DataSerialiser.h"
@@ -32,6 +33,7 @@
 #include "localisation/Formatting.h"
 #include "localisation/StringIds.h"
 #include "management/NewsItem.h"
+#include "network/Network.h"
 #include "object/ObjectManager.h"
 #include "park/ParkFile.h"
 #include "scenario/Scenario.h"
@@ -681,7 +683,7 @@ namespace OpenRCT2
             return true;
         }
 
-        bool SerialiseCommand(DataSerialiser& serialiser, ReplayCommand& command)
+        bool SerialiseCommand(DataSerialiser& serialiser, ReplayCommand& command, bool usesLegacyResearchPriorities = false)
         {
             serialiser << command.tick;
             serialiser << command.commandIndex;
@@ -703,7 +705,14 @@ namespace OpenRCT2
             }
 
             Guard::Assert(command.action != nullptr);
-            command.action->Serialise(serialiser);
+            if (usesLegacyResearchPriorities && command.action->GetType() == GameCommand::setResearchFunding)
+            {
+                static_cast<ParkSetResearchFundingAction&>(*command.action).DeserialiseLegacyReplay(serialiser);
+            }
+            else
+            {
+                command.action->Serialise(serialiser);
+            }
 
             return true;
         }
@@ -759,10 +768,13 @@ namespace OpenRCT2
             }
             else
             {
+                // Fork versions 1 and 2 stored the research priority mask as a 32-bit value.
+                const bool usesLegacyResearchPriorities = data.networkId.ends_with("-custom-economy-1")
+                    || data.networkId.ends_with("-custom-economy-2");
                 for (uint32_t i = 0; i < countCommands; i++)
                 {
                     ReplayCommand command = {};
-                    SerialiseCommand(serialiser, command);
+                    SerialiseCommand(serialiser, command, usesLegacyResearchPriorities);
 
                     data.commands.emplace(std::move(command));
                 }
@@ -801,7 +813,9 @@ namespace OpenRCT2
             {
                 _currentReplay->checksumIndex++;
 
-                EntitiesChecksum checksum = getGameState().entities.getAllEntitiesChecksum();
+                const bool includeCustomState = _currentReplay->networkId.find(Network::kCustomEconomyVersionPrefix)
+                    != std::string::npos;
+                EntitiesChecksum checksum = getGameState().entities.getAllEntitiesChecksum(includeCustomState);
                 if (savedChecksum.second.raw != checksum.raw)
                 {
                     uint32_t replayTick = currentTicks - _currentReplay->tickStart;

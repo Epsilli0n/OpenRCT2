@@ -32,6 +32,7 @@
 #include "../world/Footpath.h"
 #include "../world/Map.h"
 #include "../world/Scenery.h"
+#include "../world/TileElementsView.h"
 #include "../world/Wall.h"
 #include "../world/tile_element/EntranceElement.h"
 #include "../world/tile_element/PathElement.h"
@@ -147,24 +148,14 @@ namespace OpenRCT2
             }
 
             /* Search through all adjacent map elements */
-            TileElement* test_element = MapGetFirstElementAt(adjacPos);
-            if (test_element == nullptr)
-                return false;
             bool pathfound = false;
             bool widefound = false;
-            do
+            for (const auto* adjacentPathElement : TileElementsView<PathElement>(adjacPos))
             {
-                if (test_element->getType() != TileElementType::path)
-                {
-                    continue;
-                }
-
-                /* test_element is a path */
-                const auto* adjacentPathElement = test_element->asPath();
                 if (!FootpathIsZAndDirectionValid(*adjacentPathElement, adjacPos.z / kCoordsZStep, adjac_dir))
                     continue;
 
-                /* test_element is a connected path */
+                /* adjacentPathElement is a connected path */
                 if (!pathfound)
                 {
                     pathfound = true;
@@ -179,7 +170,7 @@ namespace OpenRCT2
                         widecount++;
                     }
                 }
-            } while (!(test_element++)->isLastForTile());
+            }
         }
 
         switch (total)
@@ -934,14 +925,14 @@ namespace OpenRCT2
                     {
                         guest->happinessTarget = std::min(guest->happinessTarget + 4, kPeepMaxHappiness);
                         staffGuestsEntertained = AddClamp(staffGuestsEntertained, 1u);
-                        windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+                        windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
                     }
                     else if (guest->state == PeepState::queuing)
                     {
                         guest->timeInQueue = std::max(0, guest->timeInQueue - 200);
                         guest->happinessTarget = std::min(guest->happinessTarget + 3, kPeepMaxHappiness);
                         staffGuestsEntertained = AddClamp(staffGuestsEntertained, 1u);
-                        windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+                        windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
                     }
                 }
             }
@@ -1090,7 +1081,7 @@ namespace OpenRCT2
                 MapInvalidateTileZoom0({ nextLoc, surfaceElement->getBaseZ(), surfaceElement->getBaseZ() + 16 });
             }
             staffLawnsMown = AddClamp(staffLawnsMown, 1u);
-            windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+            windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
         }
     }
 
@@ -1149,7 +1140,7 @@ namespace OpenRCT2
                 tile_element->asSmallScenery()->setAge(0);
                 MapInvalidateTileZoom0({ actionLoc, tile_element->getBaseZ(), tile_element->getClearanceZ() });
                 staffGardensWatered = AddClamp(staffGardensWatered, 1u);
-                windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+                windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
             } while (!(tile_element++)->isLastForTile());
 
             stateReset();
@@ -1232,7 +1223,7 @@ namespace OpenRCT2
 
             MapInvalidateTileZoom0({ nextLoc, tile_element->getBaseZ(), tile_element->getClearanceZ() });
             staffBinsEmptied = AddClamp(staffBinsEmptied, 1u);
-            windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+            windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
         }
     }
 
@@ -1251,7 +1242,7 @@ namespace OpenRCT2
             // Remove sick at this location
             Litter::removeAt(getLocation());
             staffLitterSwept = AddClamp(staffLitterSwept, 1u);
-            windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+            windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
         }
         if (auto loc = updateAction(); loc.has_value())
         {
@@ -1501,43 +1492,30 @@ namespace OpenRCT2
 
             auto chosenLoc = CoordsXY{ nextLoc } + CoordsDirectionDelta[chosen_position];
 
-            TileElement* tile_element = MapGetFirstElementAt(chosenLoc);
-
-            // This seems to happen in some SV4 files.
-            if (tile_element == nullptr)
+            for (const auto* smallSceneryElement : TileElementsView<SmallSceneryElement>(chosenLoc))
             {
-                continue;
-            }
-
-            do
-            {
-                if (tile_element->getType() != TileElementType::smallScenery)
-                {
-                    continue;
-                }
-
-                auto z_diff = abs(nextLoc.z - tile_element->getBaseZ());
+                auto z_diff = abs(nextLoc.z - smallSceneryElement->getBaseZ());
 
                 if (z_diff >= 4 * kCoordsZStep)
                 {
                     continue;
                 }
 
-                auto* sceneryEntry = tile_element->asSmallScenery()->getEntry();
+                auto* sceneryEntry = smallSceneryElement->getEntry();
 
                 if (sceneryEntry == nullptr || !sceneryEntry->flags.has(SmallSceneryFlag::canBeWatered))
                 {
                     continue;
                 }
 
-                if (tile_element->asSmallScenery()->getAge() < kSceneryWitherAgeThreshold2)
+                if (smallSceneryElement->getAge() < kSceneryWitherAgeThreshold2)
                 {
                     if (chosen_position >= 4)
                     {
                         continue;
                     }
 
-                    if (tile_element->asSmallScenery()->getAge() < kSceneryWitherAgeThreshold1)
+                    if (smallSceneryElement->getAge() < kSceneryWitherAgeThreshold1)
                     {
                         continue;
                     }
@@ -1554,7 +1532,7 @@ namespace OpenRCT2
                 setDestination(destination, 3);
 
                 return true;
-            } while (!(tile_element++)->isLastForTile());
+            }
         }
         return false;
     }
@@ -2043,7 +2021,7 @@ namespace OpenRCT2
             switch (subState)
             {
                 case PEEP_FIXING_ENTER_STATION:
-                    nextFlags &= ~PEEP_NEXT_FLAG_IS_SLOPED;
+                    nextFlags.unset(PeepNextFlag::isSloped);
                     progressToNextSubstate = updateFixingEnterStation(*ride);
                     break;
 
@@ -2571,13 +2549,13 @@ namespace OpenRCT2
                 updateRideInspected(currentRide);
 
                 staffRidesInspected = AddClamp(staffRidesInspected, 1u);
-                windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+                windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
                 ride.mechanicStatus = MechanicStatus::undefined;
                 return true;
             }
 
             staffRidesFixed = AddClamp(staffRidesFixed, 1u);
-            windowInvalidateFlags |= PEEP_INVALIDATE_STAFF_STATS;
+            windowInvalidateFlags.set(PeepInvalidateFlag::staffStats);
 
             orientation = peepDirection << 3;
             action = PeepActionType::staffAnswerCall2;

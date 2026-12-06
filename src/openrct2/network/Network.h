@@ -42,6 +42,7 @@ namespace OpenRCT2::Network
     constexpr const char* kLanBroadcastMsg = "openrct2.server.query";
     constexpr const char* kMasterServerURL = "https://servers.openrct2.io";
     constexpr uint16_t kMaxServerDescriptionLength = 256;
+    constexpr char kCustomEconomyVersionPrefix[] = "-custom-economy-";
 
     enum class Permission : uint32_t;
 

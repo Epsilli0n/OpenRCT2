@@ -47,9 +47,10 @@
 // It is used for making sure only compatible builds get connected, even within
 // single OpenRCT2 version.
 
-constexpr uint8_t kStreamVersion = 1;
+constexpr uint8_t kStreamVersion = 0;
 
-const std::string kStreamID = std::string(kOpenRCT2Version) + "-" + std::to_string(kStreamVersion) + "-custom-economy-2";
+const std::string kStreamID = std::string(kOpenRCT2Version) + "-" + std::to_string(kStreamVersion)
+    + OpenRCT2::Network::kCustomEconomyVersionPrefix + "3";
 
 static OpenRCT2::Peep* _pickup_peep = nullptr;
 static int32_t _pickup_peep_old_x = kLocationNull;
@@ -1157,6 +1158,12 @@ namespace OpenRCT2::Network
             {
                 default_group = 0;
             }
+        }
+
+        // The host group below must exist, so a config without any groups gets the defaults.
+        if (group_list.empty())
+        {
+            SetupDefaultGroups();
         }
 
         // Host group should always contain all permissions.

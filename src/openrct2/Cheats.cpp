@@ -54,7 +54,7 @@ void CheatsClearGuestCrowdingThoughts()
             {
                 destination->type = PeepThoughtType::none;
             }
-            guest->windowInvalidateFlags |= PEEP_INVALIDATE_PEEP_THOUGHTS;
+            guest->windowInvalidateFlags.set(PeepInvalidateFlag::thoughts);
         }
     }
 }
