@@ -2484,6 +2484,12 @@ declare global {
         totalCustomers: number;
 
         /**
+         * Customer count in the last 10 periods of 960 game ticks (roughly 1.8 days)
+         * in a sliding window with the most recent period at index 0.
+         */
+        readonly customerHistory: number[];
+
+        /**
          * The date in months when the ride was built.
          * Subtract this from `date.monthsElapsed` to get the age.
          */
@@ -5407,6 +5413,10 @@ declare global {
          */
         caret: number;
         maxLength: number;
+        /**
+         * Whether the textbox currently has focus (i.e. is being typed into).
+         */
+        readonly isFocused: boolean;
         focus(): void;
     }
 
