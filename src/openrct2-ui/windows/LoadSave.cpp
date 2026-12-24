@@ -603,10 +603,13 @@ namespace OpenRCT2::Ui::Windows
 
         void onUpdate() override
         {
-            if (GetCurrentTextBox().window.classification == classification && GetCurrentTextBox().window.number == number)
+            if (const auto* textBox = GetCurrentTextBox(); textBox != nullptr)
             {
-                WindowUpdateTextboxCaret();
-                invalidateWidget(WIDX_FILENAME_TEXTBOX);
+                if (textBox->window.identifies(*this))
+                {
+                    WindowUpdateTextboxCaret();
+                    invalidateWidget(WIDX_FILENAME_TEXTBOX);
+                }
             }
         }
 
@@ -875,6 +878,12 @@ namespace OpenRCT2::Ui::Windows
 
                 case WIDX_SAVE:
                 {
+                    if (!Platform::IsFilenameValid(_currentFilename))
+                    {
+                        ContextShowError(STR_CANNOT_SAVE_FILE, STR_ERROR_INVALID_CHARACTERS, {});
+                        return;
+                    }
+
                     const u8string path = Path::WithExtension(
                         Path::Combine(_directory, _currentFilename), RemovePatternWildcard(_extensionPattern));
 

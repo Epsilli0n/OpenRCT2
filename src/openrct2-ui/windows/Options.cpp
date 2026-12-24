@@ -818,6 +818,7 @@ namespace OpenRCT2::Ui::Windows
                     break;
                 case WIDX_MINIMIZE_FOCUS_LOSS:
                     Config::Get().general.minimizeFullscreenFocusLoss ^= 1;
+                    applyMinimizeFocusLossSetting();
                     Config::Save();
                     invalidate();
                     break;
@@ -1202,13 +1203,13 @@ namespace OpenRCT2::Ui::Windows
 
                     for (size_t i = 0; i < numOrdinaryCurrencies; i++)
                     {
-                        gDropdown.items[i] = Dropdown::MenuLabel(CurrencyDescriptors[i].stringId);
+                        gDropdown.items[i] = Dropdown::MenuLabel(gCurrencyDescriptors[i].stringId);
                     }
 
                     gDropdown.items[numOrdinaryCurrencies] = Dropdown::Separator();
 
                     gDropdown.items[numOrdinaryCurrencies + 1] = Dropdown::MenuLabel(
-                        CurrencyDescriptors[EnumValue(CurrencyType::custom)].stringId);
+                        gCurrencyDescriptors[EnumValue(CurrencyType::custom)].stringId);
 
                     ShowDropdown(widget, numItems);
 
@@ -1343,7 +1344,7 @@ namespace OpenRCT2::Ui::Windows
             widgets[WIDX_LANGUAGE].setString(_dropdownCaption.c_str());
 
             // Currency: pounds, dollars, etc. (10 total)
-            widgets[WIDX_CURRENCY].text = CurrencyDescriptors[EnumValue(Config::Get().general.currencyFormat)].stringId;
+            widgets[WIDX_CURRENCY].text = gCurrencyDescriptors[EnumValue(Config::Get().general.currencyFormat)].stringId;
 
             // Distance: metric / imperial / si
             {

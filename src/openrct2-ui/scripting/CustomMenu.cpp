@@ -236,6 +236,7 @@ namespace OpenRCT2::Scripting
     [[nodiscard]] JSValue InitialiseCustomTool(ScriptEngine& scriptEngine, JSContext* ctx, JSValue value)
     {
         std::shared_ptr<Plugin> currentPlugin = scriptEngine.GetExecInfo().GetCurrentPlugin();
+        JS_VOID_DURING_METADATA_DISCOVERY(currentPlugin);
 
         if (JS_IsObject(value))
         {
@@ -243,8 +244,7 @@ namespace OpenRCT2::Scripting
             if (!JS_IsString(idVal))
             {
                 JS_FreeValue(ctx, idVal);
-                JS_ThrowTypeError(ctx, "Invalid id. Expected string");
-                return JS_EXCEPTION;
+                return JS_ThrowTypeError(ctx, "Invalid id. Expected string");
             }
 
             CustomTool customTool;

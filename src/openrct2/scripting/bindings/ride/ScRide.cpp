@@ -28,6 +28,7 @@ namespace OpenRCT2::Scripting
             JS_CGETSET_DEF("object", ScRide::object_get, nullptr),
             JS_CGETSET_DEF("type", ScRide::type_get, nullptr),
             JS_CGETSET_DEF("classification", ScRide::classification_get, nullptr),
+            JS_CGETSET_DEF("category", ScRide::category_get, nullptr),
             JS_CGETSET_DEF("name", ScRide::name_get, ScRide::name_set),
             JS_CGETSET_DEF("status", ScRide::status_get, nullptr),
             JS_CGETSET_DEF("lifecycleFlags", ScRide::flags_get, ScRide::flags_set),
@@ -48,6 +49,7 @@ namespace OpenRCT2::Scripting
             JS_CGETSET_DEF("nausea", ScRide::nausea_get, ScRide::nausea_set),
             JS_CGETSET_DEF("totalCustomers", ScRide::totalCustomers_get, ScRide::totalCustomers_set),
             JS_CGETSET_DEF("customerHistory", ScRide::customerHistory_get, nullptr),
+            JS_CGETSET_DEF("itemsSold", ScRide::itemsSold_get, nullptr),
             JS_CGETSET_DEF("buildDate", ScRide::buildDate_get, ScRide::buildDate_set),
             JS_CGETSET_DEF("age", ScRide::age_get, nullptr),
             JS_CGETSET_DEF("runningCost", ScRide::runningCost_get, ScRide::runningCost_set),
@@ -76,6 +78,7 @@ namespace OpenRCT2::Scripting
             JS_CGETSET_DEF("numDrops", ScRide::numDrops_get, nullptr),
             JS_CGETSET_DEF("numLiftHills", ScRide::numLiftHills_get, nullptr),
             JS_CGETSET_DEF("highestDropHeight", ScRide::highestDropHeight_get, nullptr),
+            JS_CGETSET_DEF("bonusValue", ScRide::bonusValue_get, nullptr),
             JS_CGETSET_DEF("breakdown", ScRide::breakdown_get, nullptr),
             JS_CFUNC_DEF("setBreakdown", 1, ScRide::setBreakdown),
             JS_CFUNC_DEF("fixBreakdown", 0, ScRide::fixBreakdown),
@@ -152,6 +155,42 @@ namespace OpenRCT2::Scripting
             }
         }
         return JSFromStdString(ctx, str);
+    }
+
+    JSValue ScRide::category_get(JSContext* ctx, JSValue thisVal)
+    {
+        auto ride = GetRide(thisVal);
+        std::string str = "";
+        if (ride != nullptr)
+        {
+            switch (ride->getRideTypeDescriptor().Category)
+            {
+                case RideCategory::transport:
+                    str = "transport";
+                    break;
+                case RideCategory::gentle:
+                    str = "gentle";
+                    break;
+                case RideCategory::rollerCoaster:
+                    str = "rollercoaster";
+                    break;
+                case RideCategory::thrill:
+                    str = "thrill";
+                    break;
+                case RideCategory::water:
+                    str = "water";
+                    break;
+                case RideCategory::shop:
+                    str = "shop";
+                    break;
+                case RideCategory::none:
+                    return JS_NULL;
+            }
+
+            return JSFromStdString(ctx, str);
+        }
+
+        return JS_NULL;
     }
 
     JSValue ScRide::name_get(JSContext* ctx, JSValue thisVal)
@@ -562,6 +601,36 @@ namespace OpenRCT2::Scripting
         return result;
     }
 
+    JSValue ScRide::itemsSold_get(JSContext* ctx, JSValue thisVal)
+    {
+        JSValue result = JS_NewArray(ctx);
+        auto ride = GetRide(thisVal);
+        if (ride != nullptr)
+        {
+            size_t numPrices = ride->getNumPrices();
+            if (ride->isRide())
+            {
+                if (numPrices > 1)
+                {
+                    JS_SetPropertyUint32(ctx, result, 0, JS_NewUint32(ctx, ride->numSecondaryItemsSold));
+                }
+            }
+            else
+            {
+                const auto& rtd = ride->getRideTypeDescriptor();
+                if (numPrices > 0 && rtd.specialType != RtdSpecialType::toilet)
+                {
+                    JS_SetPropertyUint32(ctx, result, 0, JS_NewUint32(ctx, ride->numPrimaryItemsSold));
+                    if (numPrices > 1)
+                    {
+                        JS_SetPropertyUint32(ctx, result, 1, JS_NewUint32(ctx, ride->numSecondaryItemsSold));
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
     JSValue ScRide::buildDate_get(JSContext* ctx, JSValue thisVal)
     {
         auto ride = GetRide(thisVal);
@@ -827,6 +896,12 @@ namespace OpenRCT2::Scripting
         return JS_NewFloat64(ctx, ride != nullptr ? ride->highestDropHeight : 0);
     }
 
+    JSValue ScRide::bonusValue_get(JSContext* ctx, JSValue thisVal)
+    {
+        auto ride = GetRide(thisVal);
+        return JS_NewUint32(ctx, ride != nullptr ? ride->getRideTypeDescriptor().BonusValue : 0);
+    }
+
     JSValue ScRide::breakdown_get(JSContext* ctx, JSValue thisVal)
     {
         auto ride = GetRide(thisVal);
@@ -867,7 +942,7 @@ namespace OpenRCT2::Scripting
         auto ride = GetRide(thisVal);
         if (ride != nullptr && ride->canBreakDown())
         {
-            RideFixBreakdown(*ride, 0);
+            ride->forceFixBreakdown();
         }
         return JS_UNDEFINED;
     }

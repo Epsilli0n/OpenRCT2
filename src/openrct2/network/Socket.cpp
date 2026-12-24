@@ -73,6 +73,7 @@
 #endif
 // clang-format on
 
+    #include "../platform/Platform.h"
     #include "Socket.h"
 
 namespace OpenRCT2::Network
@@ -525,9 +526,10 @@ namespace OpenRCT2::Network
             _connectFuture = barrier.get_future();
             auto thread = std::thread(
                 [this, saddress, port](std::promise<void> barrier2) -> void {
+                    Platform::SetThreadName("Socket Future");
                     try
                     {
-                        Connect(saddress.c_str(), port);
+                        Connect(saddress, port);
                     }
                     catch (const std::exception& ex)
                     {
@@ -883,9 +885,11 @@ namespace OpenRCT2::Network
     {
         InitialiseWSA();
 
-        int sock = socket(AF_INET, SOCK_DGRAM, 0);
-        if (sock == -1)
+        SOCKET sock = socket(AF_INET, SOCK_DGRAM, 0);
+        if (sock == INVALID_SOCKET)
         {
+            LOG_ERROR_FMT(
+                "Failed to create a socket: {}", std::error_code(LAST_SOCKET_ERROR(), std::system_category()).message());
             return {};
         }
 

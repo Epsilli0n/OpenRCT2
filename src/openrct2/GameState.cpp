@@ -58,7 +58,6 @@ namespace OpenRCT2
     {
         PROFILED_FUNCTION();
 
-        gInMapInitCode = true;
         gameState.currentTicks = 0;
         SmartPathfinding::Reset(gameState);
         gameState.capacityOverride = {};
@@ -74,8 +73,6 @@ namespace OpenRCT2
         ResetDate();
         Weather::reset();
         News::InitQueue(gameState.park);
-
-        gInMapInitCode = false;
 
         gameState.nextGuestNumber = 1;
 
