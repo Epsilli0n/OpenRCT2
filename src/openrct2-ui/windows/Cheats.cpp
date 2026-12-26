@@ -624,8 +624,8 @@ static StringId window_cheats_page_titles[] = {
                     {
                         _capacityRideText = ride->getName();
                         widgets[WIDX_CAPACITY_RIDE].setString(_capacityRideText.c_str());
-                        setWidgetDisabled(WIDX_CAPACITY_APPLY, !CapacityOverride::CanSet(*ride));
-                        setWidgetDisabled(WIDX_CAPACITY_DEFAULT, !CapacityOverride::CanSet(*ride));
+                        setWidgetDisabled(WIDX_CAPACITY_APPLY, false);
+                        setWidgetDisabled(WIDX_CAPACITY_DEFAULT, false);
                     }
                     else
                     {
@@ -1420,7 +1420,7 @@ static StringId window_cheats_page_titles[] = {
                     break;
                 case WIDX_CAPACITY_APPLY:
                 case WIDX_CAPACITY_DEFAULT:
-                    if (auto* ride = GetRide(_capacityRide); ride && CapacityOverride::CanSet(*ride))
+                    if (auto* ride = GetRide(_capacityRide); ride && CapacityOverride::Supports(*ride))
                     {
                         if (widgetIndex == WIDX_CAPACITY_DEFAULT)
                             _capacityValue = 0;

@@ -17,12 +17,11 @@ STR_8010    :Visiting neglected paths
 STR_8011    :Custom cheats
 
 STR_8012    :Coaster car capacity
-STR_8013    :Close the ride and wait until every guest has left before changing capacity.
 STR_8014    :Select a roller coaster
 STR_8015    :Guests per car:
 STR_8016    :Apply
 STR_8017    :Use default
-STR_8018    :{SMALLFONT}Extra riders use the original car graphics. Close and empty the ride to change capacity. Saves with overrides require this custom build.
+STR_8018    :{SMALLFONT}Extra riders use the original car graphics. Changes apply to each car when it is next empty. Saves with overrides require this custom build.
 STR_8019    :Capacity: {UINT16} passengers per car (custom)
 STR_8020    :Enter guests per car (1-65535). Use 0 for the original capacity.
 

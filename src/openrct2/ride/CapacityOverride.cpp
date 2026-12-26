@@ -41,16 +41,6 @@ namespace OpenRCT2::CapacityOverride
         return it == overrides.end() ? 0 : it->second;
     }
 
-    bool CanSet(const Ride& ride)
-    {
-        if (!Supports(ride) || ride.status != RideStatus::closed || ride.numRiders != 0)
-            return false;
-        for (const auto& [vehicle, manifest] : getGameState().capacityOverride.manifests)
-            if (manifest.ride == ride.id)
-                return false;
-        return true;
-    }
-
     void Set(Ride& ride, uint16_t capacity)
     {
         auto& overrides = getGameState().capacityOverride.overrides;
@@ -62,8 +52,14 @@ namespace OpenRCT2::CapacityOverride
 
     bool Enabled(const Vehicle& vehicle)
     {
+        if (NativeSeats(vehicle) == 0)
+            return false;
+        // A car keeps the seating model its current riders boarded with until it is empty, so the capacity can be
+        // changed while the ride is operating without moving passengers between native seats and the manifest.
+        if (Find(vehicle) != nullptr)
+            return true;
         const auto* ride = vehicle.GetRide();
-        return NativeSeats(vehicle) != 0 && ride && Supports(*ride) && Get(*ride) != 0;
+        return ride && Supports(*ride) && Get(*ride) != 0 && vehicle.num_peeps == 0 && vehicle.next_free_seat == 0;
     }
 
     bool HasManifest(const Vehicle& vehicle)
@@ -73,7 +69,11 @@ namespace OpenRCT2::CapacityOverride
 
     uint32_t SeatCount(const Vehicle& vehicle)
     {
-        return Enabled(vehicle) ? Get(*vehicle.GetRide()) : NativeSeats(vehicle);
+        if (!Enabled(vehicle))
+            return NativeSeats(vehicle);
+        const uint32_t capacity = Get(*vehicle.GetRide());
+        // If the capacity was lowered or reset after riders were admitted, the car is full with the riders it has.
+        return std::max(capacity != 0 ? capacity : NativeSeats(vehicle), ReservedCount(vehicle));
     }
 
     uint32_t BoardedCount(const Vehicle& vehicle)
@@ -331,9 +331,8 @@ namespace OpenRCT2::CapacityOverride
             if (ds.isLoading())
                 manifest.passengers.resize(size);
             auto* vehicle = gameState.entities.tryGetEntity<Vehicle>(vehicleId);
-            if (ds.isLoading()
-                && (!vehicle || vehicle->ride != manifest.ride || NativeSeats(*vehicle) == 0
-                    || !state.overrides.contains(manifest.ride) || size > state.overrides.at(manifest.ride)))
+            // The ride's override may have been lowered or reset while this manifest's riders were aboard.
+            if (ds.isLoading() && (!vehicle || vehicle->ride != manifest.ride || NativeSeats(*vehicle) == 0))
                 throw std::runtime_error("Invalid capacity manifest vehicle");
             for (uint32_t i = 0; i < size; ++i)
             {

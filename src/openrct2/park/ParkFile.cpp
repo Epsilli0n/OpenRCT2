@@ -213,8 +213,7 @@ namespace OpenRCT2
             auto& header = os.getHeader();
             header.magic = kParkFileMagic;
             header.targetVersion = kParkFileCurrentVersion;
-            header.minVersion = gameState.capacityOverride.overrides.empty() ? kParkFileMinVersion
-                                                                             : kParkFileCapacityOverrideMinVersion;
+            header.minVersion = gameState.capacityOverride.empty() ? kParkFileMinVersion : kParkFileCapacityOverrideMinVersion;
 
             ReadWriteAuthoringChunk(os);
             ReadWriteObjectsChunk(os);
@@ -824,7 +823,7 @@ namespace OpenRCT2
         {
             if (os.getMode() == OrcaStream::Mode::reading)
                 gameState.capacityOverride = {};
-            if (os.getMode() == OrcaStream::Mode::writing && gameState.capacityOverride.overrides.empty())
+            if (os.getMode() == OrcaStream::Mode::writing && gameState.capacityOverride.empty())
                 return;
             const auto found = os.readWriteChunk(
                 ParkFileChunkType::capacityOverride, [&gameState](OrcaStream::ChunkStream& cs) {

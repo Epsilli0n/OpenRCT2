@@ -102,8 +102,6 @@ namespace OpenRCT2::GameActions
             auto* ride = GetRide(RideId::FromUnderlying(static_cast<uint16_t>(_param1)));
             if (!ride || !CapacityOverride::Supports(*ride))
                 return Result(Status::invalidParameters, STR_ERR_INVALID_PARAMETER, STR_ERR_VALUE_OUT_OF_RANGE);
-            if (!CapacityOverride::CanSet(*ride))
-                return Result(Status::disallowed, STR_CHEAT_COASTER_CAPACITY, STR_CHEAT_CAPACITY_CLOSE_EMPTY);
         }
         return Result();
     }

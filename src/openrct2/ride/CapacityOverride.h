@@ -55,11 +55,16 @@ namespace OpenRCT2::CapacityOverride
         std::map<EntityId, Manifest> manifests;
         // Derived from manifests on load; does not change the native entity layout.
         std::map<EntityId, Seat> seats;
+
+        // Manifests can outlive their ride's override when it is reset while riders are aboard.
+        bool empty() const
+        {
+            return overrides.empty() && manifests.empty();
+        }
     };
 
     bool Supports(const Ride& ride);
     uint16_t Get(const Ride& ride);
-    bool CanSet(const Ride& ride);
     void Set(Ride& ride, uint16_t capacity);
     bool Enabled(const Vehicle& vehicle);
     bool HasManifest(const Vehicle& vehicle);

@@ -158,23 +158,146 @@ protected:
     }
 };
 
-TEST_F(CapacityOverrideTests, ValidatesBoundsAndRequiresClosedEmptyCoaster)
+TEST_F(CapacityOverrideTests, ValidatesBoundsAndCoasterType)
 {
     EXPECT_NE(SetCapacity(-1), GameActions::Status::ok);
     EXPECT_NE(SetCapacity(65536), GameActions::Status::ok);
     EXPECT_EQ(SetCapacity(65535), GameActions::Status::ok);
     EXPECT_EQ(Capacity::SeatCount(*vehicle), 65535u);
-    ride->status = RideStatus::open;
-    EXPECT_NE(SetCapacity(100), GameActions::Status::ok);
-    ride->status = RideStatus::closed;
-    auto* guest = Reserve();
-    ASSERT_NE(guest, nullptr);
-    EXPECT_NE(SetCapacity(0), GameActions::Status::ok);
-    guest->remove();
     EXPECT_EQ(SetCapacity(0), GameActions::Status::ok);
     EXPECT_EQ(Capacity::SeatCount(*vehicle), static_cast<uint32_t>(vehicle->num_seats & kVehicleSeatNumMask));
     ride->type = RIDE_TYPE_FERRIS_WHEEL;
     EXPECT_NE(SetCapacity(100), GameActions::Status::ok);
+}
+
+TEST_F(CapacityOverrideTests, CapacityCanBeChangedWhileRideIsOpenAndCarIsEmpty)
+{
+    ride->status = RideStatus::open;
+    ASSERT_EQ(SetCapacity(100), GameActions::Status::ok);
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), 100u);
+    for (int i = 0; i < 100; ++i)
+        ASSERT_NE(Reserve(), nullptr);
+    EXPECT_EQ(Reserve(), nullptr);
+}
+
+TEST_F(CapacityOverrideTests, CapacityCanBeChangedWhileGuestsAreAboard)
+{
+    ride->status = RideStatus::open;
+    ASSERT_EQ(SetCapacity(100), GameActions::Status::ok);
+    std::vector<Guest*> guests;
+    for (int i = 0; i < 10; ++i)
+    {
+        auto* guest = Reserve();
+        ASSERT_NE(guest, nullptr);
+        guests.push_back(guest);
+    }
+
+    // Raising the capacity mid-boarding admits more riders straight away.
+    ASSERT_EQ(SetCapacity(200), GameActions::Status::ok);
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), 200u);
+    auto* extra = Reserve();
+    ASSERT_NE(extra, nullptr);
+    guests.push_back(extra);
+
+    // Lowering it below the riders already admitted keeps them, and the car counts as full.
+    ASSERT_EQ(SetCapacity(5), GameActions::Status::ok);
+    EXPECT_EQ(Capacity::ReservedCount(*vehicle), 11u);
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), 11u);
+    EXPECT_FALSE(Capacity::CanReserve(*vehicle));
+    for (auto* guest : guests)
+    {
+        Tick(*guest);
+        EXPECT_EQ(guest->state, PeepState::onRide);
+    }
+
+    // A full-load departure must not wait forever for a capacity below the riders aboard.
+    ride->departFlags = RIDE_DEPART_WAIT_FOR_LOAD | 3;
+    vehicle->time_waiting = 100;
+    vehicle->update();
+    EXPECT_EQ(vehicle->sub_state, 2);
+
+    vehicle->SetState(Vehicle::Status::unloadingPassengers, 1);
+    vehicle->update();
+    for (auto it = guests.rbegin(); it != guests.rend(); ++it)
+        for (int tick = 0; tick < 4; ++tick)
+            Tick(**it);
+    EXPECT_FALSE(Capacity::HasManifest(*vehicle));
+    EXPECT_EQ(vehicle->num_peeps, 0);
+    EXPECT_EQ(vehicle->mass, 500);
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), 5u);
+}
+
+TEST_F(CapacityOverrideTests, ResetWhileGuestsAreAboardKeepsTheirManifestUntilTheyLeave)
+{
+    ride->status = RideStatus::open;
+    ASSERT_EQ(SetCapacity(100), GameActions::Status::ok);
+    std::vector<EntityId> guests;
+    for (int i = 0; i < 50; ++i)
+    {
+        auto* guest = Reserve();
+        ASSERT_NE(guest, nullptr);
+        Tick(*guest);
+        guests.push_back(guest->id);
+    }
+    ASSERT_EQ(SetCapacity(0), GameActions::Status::ok);
+    EXPECT_EQ(Capacity::Get(*ride), 0);
+    EXPECT_TRUE(Capacity::HasManifest(*vehicle));
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), 50u);
+    EXPECT_FALSE(Capacity::CanReserve(*vehicle));
+
+    // The remaining manifest still needs the custom save data until those riders have left.
+    MemoryStream stream;
+    ParkFileExporter exporter;
+    exporter.Export(getGameState(), stream, kParkFileSaveCompressionLevel);
+    stream.SetPosition(0);
+    OrcaStream saved(stream, OrcaStream::Mode::reading);
+    EXPECT_EQ(saved.getHeader().minVersion, kParkFileCapacityOverrideMinVersion);
+    RoundTrip();
+    ASSERT_NE(vehicle, nullptr);
+    EXPECT_EQ(Capacity::BoardedCount(*vehicle), 50u);
+
+    vehicle->SetState(Vehicle::Status::unloadingPassengers, 1);
+    vehicle->update();
+    for (auto it = guests.rbegin(); it != guests.rend(); ++it)
+        for (int tick = 0; tick < 4; ++tick)
+            Tick(*getGameState().entities.tryGetEntity<Guest>(*it));
+    EXPECT_FALSE(Capacity::HasManifest(*vehicle));
+    EXPECT_TRUE(getGameState().capacityOverride.empty());
+    EXPECT_EQ(vehicle->num_peeps, 0);
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), static_cast<uint32_t>(vehicle->num_seats & kVehicleSeatNumMask));
+}
+
+TEST_F(CapacityOverrideTests, CarWithNativeRidersSwitchesToOverrideOnceEmpty)
+{
+    ride->status = RideStatus::open;
+    ride->price[0] = 0;
+    ride->getStation(StationIndex::FromUnderlying(0)).trainAtStation = 0;
+    auto* native = QueueAtEntrance();
+    ASSERT_NE(native, nullptr);
+    Tick(*native);
+    ASSERT_EQ(native->state, PeepState::enteringRide);
+    ASSERT_EQ(vehicle->next_free_seat, 1);
+
+    ASSERT_EQ(SetCapacity(100), GameActions::Status::ok);
+    const auto nativeSeats = static_cast<uint32_t>(vehicle->num_seats & kVehicleSeatNumMask);
+    EXPECT_FALSE(Capacity::Enabled(*vehicle));
+    EXPECT_FALSE(Capacity::HasManifest(*vehicle));
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), nativeSeats);
+
+    native->rideSubState = PeepRideSubState::enterVehicle;
+    Tick(*native);
+    ASSERT_EQ(native->state, PeepState::onRide);
+    EXPECT_FALSE(Capacity::HasManifest(*vehicle));
+    EXPECT_EQ(vehicle->num_peeps, 1);
+
+    vehicle->SetState(Vehicle::Status::unloadingPassengers, 1);
+    vehicle->update();
+    for (int tick = 0; tick < 4; ++tick)
+        Tick(*native);
+    ASSERT_EQ(vehicle->num_peeps, 0);
+    ASSERT_EQ(vehicle->next_free_seat, 0);
+    EXPECT_TRUE(Capacity::Enabled(*vehicle));
+    EXPECT_EQ(Capacity::SeatCount(*vehicle), 100u);
 }
 
 TEST_F(CapacityOverrideTests, HundredRealGuestsBoardAndUnloadWithoutChangingVisualSeatsOrPhysics)
