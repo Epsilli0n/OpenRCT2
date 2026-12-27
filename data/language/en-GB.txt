@@ -40,6 +40,20 @@ STR_8032    :Maximum funding (10x)
 STR_8033    :{UINT16}%
 STR_8034    :Send all guests home
 STR_8035    :Makes all guests currently in the park want to leave, without changing happiness or other stats. Guests already boarding or riding finish before heading home.
+STR_8036    :{WINDOW_COLOUR_2}Leaving because: {BLACK}{STRING}
+STR_8037    :Unknown (no reason was recorded, for example in a park saved by another build)
+STR_8038    :Low stats: {STRING}
+STR_8039    :happiness {UINT16}/255 (needs {UINT16})
+STR_8040    :energy {UINT16}/255 (needs {UINT16})
+STR_8041    :cash {CURRENCY2DP} (needs {CURRENCY2DP})
+STR_8042    :Found no ride to go on after {REALTIME} in the park
+STR_8043    :Sent home by the Send all guests home cheat
+STR_8044    :A plugin set them to leave
+STR_8045    :Their name is an Easter egg that makes guests leave
+STR_8046    :Walked out of the entrance while the park was closed
+STR_8047    :Turned away at the entrance: the park is closed
+STR_8048    :Turned away at the entrance: no path leads into the park
+STR_8049    :Turned away at the entrance: fee {CURRENCY2DP}, had {CURRENCY2DP}
 
 STR_0000    :
 STR_0001    :{STRINGID} {COMMA16}

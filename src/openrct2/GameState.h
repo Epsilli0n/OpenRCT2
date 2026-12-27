@@ -15,6 +15,7 @@
 #include "core/Random.hpp"
 #include "entity/EntityRegistry.h"
 #include "interface/ZoomLevel.h"
+#include "peep/GuestLeaveReason.h"
 #include "peep/SmartPathfinding.h"
 #include "ride/CapacityOverride.h"
 #include "ride/Ride.h"
@@ -99,6 +100,7 @@ namespace OpenRCT2
         CheatsState cheats;
         SmartPathfinding::State smartPathfinding;
         CapacityOverride::State capacityOverride;
+        GuestLeaveReason::State guestLeaveReasons;
     };
 
     GameState_t& getGameState();

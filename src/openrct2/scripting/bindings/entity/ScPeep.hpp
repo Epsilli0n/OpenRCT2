@@ -13,7 +13,9 @@
 
     #include "../../../GameState.h"
     #include "../../../core/EnumMap.hpp"
+    #include "../../../entity/Guest.h"
     #include "../../../entity/Peep.h"
+    #include "../../../peep/GuestLeaveReason.h"
     #include "ScEntity.hpp"
 
 namespace OpenRCT2::Scripting
@@ -107,6 +109,13 @@ namespace OpenRCT2::Scripting
             if (peep != nullptr)
             {
                 auto mask = kPeepFlagMap[key];
+                if (auto* guest = peep->as<Guest>(); guest != nullptr && mask == PeepFlag::leavingPark)
+                {
+                    if (!value)
+                        GuestLeaveReason::Forget(guest->id);
+                    else if (!guest->peepFlags.has(PeepFlag::leavingPark))
+                        GuestLeaveReason::Set(*guest, GuestLeaveReason::MakeReason(*guest, GuestLeaveReason::Trigger::plugin));
+                }
                 peep->peepFlags.set(mask, value);
                 peep->invalidate();
             }

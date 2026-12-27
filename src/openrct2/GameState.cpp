@@ -61,6 +61,7 @@ namespace OpenRCT2
         gameState.currentTicks = 0;
         SmartPathfinding::Reset(gameState);
         gameState.capacityOverride = {};
+        GuestLeaveReason::Reset(gameState);
         gameState.researchFundingMultiplier = 1;
 
         MapInit(mapSize, isInTrackDesignerOrManager() ? Drawing::Colour::darkBlue : Drawing::Colour::black);

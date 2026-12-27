@@ -38,6 +38,7 @@
 #include "../object/PathAdditionEntry.h"
 #include "../object/PeepAnimationsObject.h"
 #include "../object/WallSceneryEntry.h"
+#include "../peep/GuestLeaveReason.h"
 #include "../peep/PeepAnimations.h"
 #include "../peep/PeepThoughts.h"
 #include "../peep/RideUseSystem.h"
@@ -646,6 +647,8 @@ namespace OpenRCT2
 
         if (checkEasterEggName(EasterEggPeepName::katieRodger))
         {
+            if (!peepFlags.has(PeepFlag::leavingPark))
+                GuestLeaveReason::Set(*this, GuestLeaveReason::MakeReason(*this, GuestLeaveReason::Trigger::easterEggName));
             peepFlags.set(PeepFlag::leavingPark);
             peepFlags.unset(PeepFlag::parkEntranceChosen);
         }
@@ -965,6 +968,7 @@ namespace OpenRCT2
 
                 if (guestHeadingToRideId.IsNull())
                 {
+                    GuestLeaveReason::Set(*this, GuestLeaveReason::MakeReason(*this, GuestLeaveReason::Trigger::noRideFound));
                     happinessTarget = std::max(happinessTarget - 128, 0);
                     headForParkExit();
                     GuestUpdateHunger(*this);
@@ -3050,6 +3054,8 @@ namespace OpenRCT2
         }
 
         // In the remaining 5% chance the peep leaves the park.
+        if (!guest.peepFlags.has(PeepFlag::leavingPark))
+            GuestLeaveReason::Set(guest, GuestLeaveReason::MakeLowStatsReason(guest));
         guest.headForParkExit();
     }
 

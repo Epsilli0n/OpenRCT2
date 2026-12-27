@@ -449,6 +449,7 @@
     <ClInclude Include="park\ParkPreview.h" />
     <ClInclude Include="peep\Guest.h" />
     <ClInclude Include="peep\GuestPathfinding.h" />
+    <ClInclude Include="peep\GuestLeaveReason.h" />
     <ClInclude Include="peep\SmartPathfinding.h" />
     <ClInclude Include="peep\PeepActionFormat.h" />
     <ClInclude Include="peep\PeepAnimations.h" />
@@ -1163,6 +1164,7 @@
     <ClCompile Include="park\ParkFile.cpp" />
     <ClCompile Include="park\ParkPreview.cpp" />
     <ClCompile Include="peep\GuestPathfinding.cpp" />
+    <ClCompile Include="peep\GuestLeaveReason.cpp" />
     <ClCompile Include="peep\SmartPathfinding.cpp" />
     <ClCompile Include="peep\PeepActionFormat.cpp" />
     <ClCompile Include="peep\PeepAnimations.cpp" />

@@ -40,6 +40,7 @@
 #include <openrct2/network/Network.h>
 #include <openrct2/object/ObjectManager.h>
 #include <openrct2/object/PeepAnimationsObject.h>
+#include <openrct2/peep/GuestLeaveReason.h>
 #include <openrct2/peep/PeepActionFormat.h>
 #include <openrct2/peep/PeepSpriteIds.h>
 #include <openrct2/ride/RideManager.hpp>
@@ -205,6 +206,9 @@ namespace OpenRCT2::Ui::Windows
         std::array{ ScreenSize{ 192, 171 }, ScreenSize{ 192, 171 } }, // WINDOW_GUEST_DEBUG
     };
     static_assert(_guestWindowPageSizes.size() == WINDOW_GUEST_PAGE_COUNT);
+
+    // Extra stats page height for the leave reason, which can wrap over four lines.
+    static constexpr int16_t kLeaveReasonHeight = 4 * kListRowHeight;
 
     class GuestWindow final : public Window
     {
@@ -449,6 +453,16 @@ namespace OpenRCT2::Ui::Windows
             // Get page specific min and max size
             auto minSize = _guestWindowPageSizes[page][0];
             auto maxSize = _guestWindowPageSizes[page][1];
+
+            // Make room for the wrapped leave reason on the stats page
+            if (page == WINDOW_GUEST_STATS)
+            {
+                if (const auto* peep = GetGuest(); peep != nullptr && GuestLeaveReason::IsLeaving(*peep))
+                {
+                    minSize.height += kLeaveReasonHeight;
+                    maxSize.height += kLeaveReasonHeight;
+                }
+            }
 
             // Ensure min size is large enough for all tabs to fit
             for (int32_t i = WIDX_TAB_1; i <= WIDX_TAB_7; i++)
@@ -1094,6 +1108,8 @@ namespace OpenRCT2::Ui::Windows
             }
             peep->windowInvalidateFlags.unset(PeepInvalidateFlag::stats);
 
+            // The leave reason line appears when the guest starts leaving
+            onResizeCommon();
             invalidate();
         }
 
@@ -1200,6 +1216,15 @@ namespace OpenRCT2::Ui::Windows
                 auto ft = Formatter();
                 ft.Add<StringId>(_nauseaTolerances[nausea_tolerance]);
                 drawText(rt, screenCoords, STR_GUEST_STAT_NAUSEA_TOLERANCE, ft);
+            }
+
+            // Why the engine is sending this guest home
+            if (const auto leaveReason = GuestLeaveReason::DescribeGuest(*peep); !leaveReason.empty())
+            {
+                screenCoords.y += kListRowHeight + 3;
+                auto ft = Formatter();
+                ft.Add<const char*>(leaveReason.c_str());
+                drawTextWrapped(rt, screenCoords, widgets[WIDX_PAGE_BACKGROUND].width() - 8, STR_GUEST_LEAVE_REASON_LABEL, ft);
             }
         }
 

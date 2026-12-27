@@ -56,6 +56,7 @@ namespace OpenRCT2::Ui
 
         size_t _selectionStart = 0;
         int32_t _caretScreenPosX = 0;
+        uint64_t _lastLeaveReasonSequence = 0;
 
     public:
         InGameConsole() = default;

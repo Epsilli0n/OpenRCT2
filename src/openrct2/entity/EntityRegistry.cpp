@@ -19,6 +19,7 @@
 #include "../entity/EntityList.h"
 #include "../entity/Staff.h"
 #include "../interface/Viewport.h"
+#include "../peep/GuestLeaveReason.h"
 #include "../peep/RideUseSystem.h"
 #include "../profiling/Profiling.h"
 #include "../ride/CapacityOverride.h"
@@ -471,7 +472,10 @@ namespace OpenRCT2
     void EntityRegistry::entityRemove(EntityBase* entity)
     {
         if (entity->is<Guest>())
+        {
             CapacityOverride::RemovePassenger(entity->id);
+            GuestLeaveReason::Forget(entity->id);
+        }
         else if (entity->is<Vehicle>())
             CapacityOverride::ForgetVehicle(entity->id);
         freeEntity(*entity);

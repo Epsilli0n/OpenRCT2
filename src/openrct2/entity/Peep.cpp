@@ -36,6 +36,7 @@
 #include "../management/NewsItem.h"
 #include "../object/ObjectManager.h"
 #include "../object/PeepAnimationsObject.h"
+#include "../peep/GuestLeaveReason.h"
 #include "../peep/GuestPathfinding.h"
 #include "../peep/PeepActionFormat.h"
 #include "../peep/SmartPathfinding.h"
@@ -1705,6 +1706,10 @@ namespace OpenRCT2
                     }
                 }
 
+                if (!guest->peepFlags.has(PeepFlag::leavingPark))
+                    GuestLeaveReason::Set(
+                        *guest, GuestLeaveReason::MakeReason(*guest, GuestLeaveReason::Trigger::wanderedOutWhileClosed));
+
                 auto destination = guest->getDestination() + CoordsDirectionDelta[guest->peepDirection];
                 guest->setDestination(destination, 9);
                 guest->moveTo({ coords, guest->z });
@@ -1734,6 +1739,8 @@ namespace OpenRCT2
 
             if (!gameState.park.flags.has(ParkFlag::parkOpen))
             {
+                GuestLeaveReason::Set(
+                    *guest, GuestLeaveReason::MakeReason(*guest, GuestLeaveReason::Trigger::turnedAwayParkClosed));
                 guest->state = PeepState::leavingPark;
                 guest->var37 = 1;
                 DecrementGuestsHeadingForPark();
@@ -1791,6 +1798,8 @@ namespace OpenRCT2
 
             if (!found)
             {
+                GuestLeaveReason::Set(
+                    *guest, GuestLeaveReason::MakeReason(*guest, GuestLeaveReason::Trigger::turnedAwayNoPath));
                 guest->state = PeepState::leavingPark;
                 guest->var37 = 1;
                 DecrementGuestsHeadingForPark();
@@ -1819,6 +1828,9 @@ namespace OpenRCT2
                 }
                 if (entranceFee > guest->cashInPocket)
                 {
+                    auto reason = GuestLeaveReason::MakeReason(*guest, GuestLeaveReason::Trigger::turnedAwayEntranceFee);
+                    reason.cashThreshold = entranceFee;
+                    GuestLeaveReason::Set(*guest, reason);
                     guest->state = PeepState::leavingPark;
                     guest->var37 = 1;
                     DecrementGuestsHeadingForPark();

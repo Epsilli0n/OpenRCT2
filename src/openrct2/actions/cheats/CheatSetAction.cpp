@@ -226,6 +226,9 @@ namespace OpenRCT2::GameActions
                     if (guest->outsideOfPark)
                         continue;
 
+                    if (!guest->peepFlags.has(PeepFlag::leavingPark))
+                        GuestLeaveReason::Set(
+                            *guest, GuestLeaveReason::MakeReason(*guest, GuestLeaveReason::Trigger::sendAllGuestsHome));
                     guest->headForParkExit();
                     guest->resetPathfindGoal();
                     guest->peepFlags.unset(PeepFlag::parkEntranceChosen);

@@ -37,6 +37,7 @@
 #include "../entity/Balloon.h"
 #include "../entity/EntityList.h"
 #include "../entity/EntityRegistry.h"
+#include "../entity/Guest.h"
 #include "../entity/Staff.h"
 #include "../interface/WindowBase.h"
 #include "../localisation/Formatting.h"
@@ -48,6 +49,7 @@
 #include "../object/ObjectManager.h"
 #include "../object/ObjectRepository.h"
 #include "../object/PeepAnimationsObject.h"
+#include "../peep/GuestLeaveReason.h"
 #include "../profiling/Profiling.h"
 #include "../ride/Ride.h"
 #include "../ride/RideConstruction.h"
@@ -63,6 +65,7 @@
 #include "Viewport.h"
 
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdarg>
 #include <cstdlib>
@@ -1230,6 +1233,135 @@ static void ConsoleCommandRemoveFloatingObjects(InteractiveConsole& console, con
     console.WriteFormatLine("Removed %d flying objects", result);
 }
 
+static void ConsoleCommandLeaveReasonsSummary(InteractiveConsole& console)
+{
+    using namespace GuestLeaveReason;
+
+    constexpr auto kTriggerCount = static_cast<size_t>(Trigger::count);
+    std::array<uint32_t, kTriggerCount> leavingByTrigger{};
+    uint32_t inPark = 0;
+    uint32_t leaving = 0;
+    uint32_t lowHappiness = 0;
+    uint32_t lowEnergy = 0;
+    uint32_t lowCash = 0;
+    for (const auto* guest : EntityList<Guest>())
+    {
+        if (!guest->outsideOfPark)
+            ++inPark;
+        if (!IsLeaving(*guest))
+            continue;
+        ++leaving;
+        const auto* reason = Get(*guest);
+        const auto trigger = reason != nullptr ? reason->trigger : Trigger::unknown;
+        ++leavingByTrigger[static_cast<size_t>(trigger)];
+        if (trigger == Trigger::lowStats)
+        {
+            if (reason->lowStats & LowStat::kHappiness)
+                ++lowHappiness;
+            if (reason->lowStats & LowStat::kEnergy)
+                ++lowEnergy;
+            if (reason->lowStats & LowStat::kCash)
+                ++lowCash;
+        }
+    }
+
+    console.WriteFormatLine("Guests in the park: %u. Leaving or turned away right now: %u.", inPark, leaving);
+    for (size_t i = 0; i < kTriggerCount; ++i)
+    {
+        if (leavingByTrigger[i] == 0)
+            continue;
+        const auto trigger = static_cast<Trigger>(i);
+        if (trigger == Trigger::lowStats)
+            console.WriteFormatLine(
+                "  %s: %u (low happiness %u, low energy %u, low cash %u)", GetTriggerName(trigger), leavingByTrigger[i],
+                lowHappiness, lowEnergy, lowCash);
+        else
+            console.WriteFormatLine("  %s: %u", GetTriggerName(trigger), leavingByTrigger[i]);
+    }
+
+    const auto& totals = GetTriggerTotals();
+    uint32_t total = 0;
+    for (auto count : totals)
+        total += count;
+    console.WriteFormatLine("Leave decisions recorded since the park was loaded: %u.", total);
+    for (size_t i = 0; i < kTriggerCount; ++i)
+    {
+        if (totals[i] == 0)
+            continue;
+        const auto trigger = static_cast<Trigger>(i);
+        if (trigger == Trigger::lowStats)
+            console.WriteFormatLine(
+                "  %s: %u (low happiness %u, low energy %u, low cash %u)", GetTriggerName(trigger), totals[i],
+                GetLowStatTotal(LowStat::kHappiness), GetLowStatTotal(LowStat::kEnergy), GetLowStatTotal(LowStat::kCash));
+        else
+            console.WriteFormatLine("  %s: %u", GetTriggerName(trigger), totals[i]);
+    }
+    console.WriteLine("A guest can be low on more than one stat.");
+}
+
+static void ConsoleCommandLeaveReasons(InteractiveConsole& console, const arguments_t& argv)
+{
+    using namespace GuestLeaveReason;
+
+    const std::string subcommand = argv.empty() ? "summary" : argv[0];
+    if (subcommand == "summary")
+    {
+        ConsoleCommandLeaveReasonsSummary(console);
+    }
+    else if (subcommand == "log")
+    {
+        size_t count = 20;
+        if (argv.size() > 1)
+        {
+            const auto& text = argv[1];
+            auto result = std::from_chars(text.data(), text.data() + text.size(), count);
+            if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || count == 0)
+            {
+                console.WriteLineError("The count must be a positive whole number.");
+                return;
+            }
+        }
+        const auto& events = GetEvents();
+        if (events.empty())
+        {
+            console.WriteLine("No guests have decided to leave since the park was loaded.");
+            return;
+        }
+        count = std::min(count, events.size());
+        console.WriteFormatLine("Last %zu of %zu recorded leave decisions, oldest first:", count, events.size());
+        for (auto it = events.end() - static_cast<std::ptrdiff_t>(count); it != events.end(); ++it)
+            console.WriteLine(FormatEvent(*it));
+    }
+    else if (subcommand == "watch")
+    {
+        bool watching = !IsWatching();
+        if (argv.size() > 1)
+        {
+            if (argv[1] == "on")
+                watching = true;
+            else if (argv[1] == "off")
+                watching = false;
+            else
+            {
+                console.WriteLineError("Use 'leave_reasons watch on' or 'leave_reasons watch off'.");
+                return;
+            }
+        }
+        SetWatching(watching);
+        console.WriteLine(
+            watching ? "Watching leave decisions. New ones appear here as they happen." : "Stopped watching leave decisions.");
+    }
+    else if (subcommand == "clear")
+    {
+        ClearEvents();
+        console.WriteLine("Cleared the leave decision log and totals.");
+    }
+    else
+    {
+        console.WriteLineError("Unknown subcommand. Usage: leave_reasons [summary | log [count] | watch [on|off] | clear]");
+    }
+}
+
 static void ConsoleCommandShowLimits(InteractiveConsole& console, [[maybe_unused]] const arguments_t& argv)
 {
     const auto& tileElements = GetTileElements();
@@ -1826,6 +1958,8 @@ static constexpr ConsoleCommand console_command_table[] = {
     { "get", ConsoleCommandGet, "Gets the value of the specified variable.", "get <variable>" },
     { "help", ConsoleCommandHelp, "Lists commands or info about a command.", "help [command]" },
     { "hide", ConsoleCommandHide, "Hides the console.", "hide" },
+    { "leave_reasons", ConsoleCommandLeaveReasons, "Shows why guests are leaving the park.",
+      "leave_reasons [summary | log [count] | watch [on|off] | clear]" },
     { "load_object", ConsoleCommandLoadObject,
       "Loads the object file into the scenario.\n"
       "Loading a scenery group will not load its associated objects.\n"

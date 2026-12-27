@@ -102,6 +102,8 @@ namespace OpenRCT2
         // Private extension: saved dispatch history, optional for stock/older saves.
         smartPathfinding        = 0x434f4458,
         capacityOverride        = 0x43415041,
+        // Private extension: diagnostic leave reasons, optional and ignored by stock builds.
+        guestLeaveReasons       = 0x474c5652,
         extendedResearch        = 0x52534348,
         packedObjects           = 0x80
         // clang-format on
@@ -189,6 +191,7 @@ namespace OpenRCT2
 
             ReadWriteSmartPathfindingChunk(gameState, os);
             ReadWriteCapacityOverrideChunk(gameState, os);
+            ReadWriteGuestLeaveReasonsChunk(gameState, os);
 
             auto targetVersion = os.getHeader().targetVersion;
 
@@ -235,6 +238,7 @@ namespace OpenRCT2
             ReadWritePreviewChunk(gameState, os);
             ReadWriteSmartPathfindingChunk(gameState, os);
             ReadWriteCapacityOverrideChunk(gameState, os);
+            ReadWriteGuestLeaveReasonsChunk(gameState, os);
             ReadWritePackedObjectsChunk(os);
         }
 
@@ -833,6 +837,31 @@ namespace OpenRCT2
             if (os.getMode() == OrcaStream::Mode::reading && os.getHeader().minVersion == kParkFileCapacityOverrideMinVersion
                 && !found)
                 throw std::runtime_error("Missing capacity override data");
+        }
+
+        void ReadWriteGuestLeaveReasonsChunk(GameState_t& gameState, OrcaStream& os)
+        {
+            if (os.getMode() == OrcaStream::Mode::reading)
+                GuestLeaveReason::Reset(gameState);
+            if (os.getMode() == OrcaStream::Mode::writing && gameState.guestLeaveReasons.reasons.empty())
+                return;
+            os.readWriteChunk(ParkFileChunkType::guestLeaveReasons, [&gameState](OrcaStream::ChunkStream& cs) {
+                DataSerialiser ds(cs.getMode() == OrcaStream::Mode::writing, cs.getStream());
+                if (cs.getMode() == OrcaStream::Mode::writing)
+                {
+                    GuestLeaveReason::Serialise(gameState, ds);
+                    return;
+                }
+                // The reasons are diagnostic only, so damaged data must never stop the park from loading.
+                try
+                {
+                    GuestLeaveReason::Serialise(gameState, ds);
+                }
+                catch (const std::exception&)
+                {
+                    gameState.guestLeaveReasons = {};
+                }
+            });
         }
 
         void ReadWriteRestrictedObjectsChunk(GameState_t& gameState, OrcaStream& os)

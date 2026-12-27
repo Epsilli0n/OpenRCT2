@@ -31,6 +31,7 @@
 #include <openrct2/localisation/FormatCodes.h>
 #include <openrct2/localisation/Language.h>
 #include <openrct2/localisation/LocalisationService.h>
+#include <openrct2/peep/GuestLeaveReason.h>
 #include <ranges>
 
 using namespace OpenRCT2;
@@ -286,6 +287,18 @@ void InGameConsole::Update()
         WritePrompt();
         _isCommandAwaitingCompletion = false;
     }
+
+    // Live feed for 'leave_reasons watch'. Only decisions made after watching starts are shown.
+    const auto latestLeaveReason = GuestLeaveReason::GetLatestSequence();
+    if (GuestLeaveReason::IsWatching() && latestLeaveReason != _lastLeaveReasonSequence)
+    {
+        for (const auto& event : GuestLeaveReason::GetEvents())
+        {
+            if (event.sequence > _lastLeaveReasonSequence)
+                InteractiveConsole::WriteLine("Leaving: " + GuestLeaveReason::FormatEvent(event));
+        }
+    }
+    _lastLeaveReasonSequence = latestLeaveReason;
 
     // Flash the caret
     _consoleCaretTicks = (_consoleCaretTicks + 1) % 30;
