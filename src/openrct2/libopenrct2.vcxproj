@@ -222,6 +222,7 @@
     <ClInclude Include="core\Http.h" />
     <ClInclude Include="core\Identifier.hpp" />
     <ClInclude Include="core\Imaging.h" />
+    <ClInclude Include="core\ISpanStream.hpp" />
     <ClInclude Include="core\IStream.hpp" />
     <ClInclude Include="core\JobPool.h" />
     <ClInclude Include="core\Json.hpp" />
@@ -877,6 +878,7 @@
     <ClCompile Include="config\IniReader.cpp" />
     <ClCompile Include="config\IniWriter.cpp" />
     <ClCompile Include="Context.cpp" />
+    <ClCompile Include="core\BackgroundWorker.cpp" />
     <ClCompile Include="core\ChecksumStream.cpp" />
     <ClCompile Include="core\Compression.cpp" />
     <ClCompile Include="core\Console.cpp" />

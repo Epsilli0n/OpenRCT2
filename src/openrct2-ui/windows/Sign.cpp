@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -160,7 +160,9 @@ namespace OpenRCT2::Ui::Windows
                 case WIDX_SIGN_DEMOLISH:
                 {
                     auto* tileElement = BannerGetTileElement(GetBannerIndex());
-                    if (tileElement == nullptr)
+                    // The banner can belong to another kind of sign by now, e.g. after its index was reused.
+                    if (tileElement == nullptr
+                        || (_isSmall ? tileElement->asWall() == nullptr : tileElement->asLargeScenery() == nullptr))
                     {
                         close();
                         return;

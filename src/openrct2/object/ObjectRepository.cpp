@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -95,6 +95,9 @@ namespace OpenRCT2
                 || (object->GetGeneration() == ObjectGeneration::dat
                     && object->GetObjectEntry().GetSourceGame() != ObjectSourceGame::custom))
             {
+                if (object != nullptr)
+                    LOG_INFO("Rejecting DAT object %s as it is not custom.", path.c_str());
+
                 return std::nullopt;
             }
 

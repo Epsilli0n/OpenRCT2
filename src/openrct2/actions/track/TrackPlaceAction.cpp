@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -128,7 +128,7 @@ namespace OpenRCT2::GameActions
         res.position.y = _origin.y + 16;
         res.position.z = _origin.z;
 
-        auto resultData = TrackPlaceActionResult{};
+        auto& resultData = res.setData<TrackPlaceActionResult>();
 
         const auto& rtd = ride->getRideTypeDescriptor();
 
@@ -414,7 +414,6 @@ namespace OpenRCT2::GameActions
 
         price >>= 16;
         res.cost = costs + supportCosts + price;
-        res.setData(std::move(resultData));
 
         return res;
     }
@@ -441,7 +440,7 @@ namespace OpenRCT2::GameActions
         res.position.y = _origin.y + 16;
         res.position.z = _origin.z;
 
-        auto resultData = TrackPlaceActionResult{};
+        auto& resultData = res.setData<TrackPlaceActionResult>();
 
         const auto& rtd = ride->getRideTypeDescriptor();
 
@@ -735,7 +734,6 @@ namespace OpenRCT2::GameActions
 
         price >>= 16;
         res.cost = costs + supportCosts + price;
-        res.setData(std::move(resultData));
 
         return res;
     }

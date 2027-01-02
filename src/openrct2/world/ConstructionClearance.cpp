@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -183,9 +183,7 @@ GameActions::Result MapCanConstructWithClearAt(
     MapProposedConstructionInfo additionalInfo)
 {
     auto res = GameActions::Result();
-
-    uint8_t groundFlags = ELEMENT_IS_ABOVE_GROUND;
-    res.setData(ConstructClearResult{ groundFlags });
+    uint8_t& groundFlags = res.setData<ConstructClearResult>(ELEMENT_IS_ABOVE_GROUND).GroundFlags;
 
     bool canBuildCrossing = false;
     if (MapIsEdge(pos))
@@ -197,7 +195,6 @@ GameActions::Result MapCanConstructWithClearAt(
 
     if (getGameState().cheats.disableClearanceChecks)
     {
-        res.setData(ConstructClearResult{ groundFlags });
         return res;
     }
 
@@ -310,8 +307,6 @@ GameActions::Result MapCanConstructWithClearAt(
             }
         }
     } while (!(tileElement++)->isLastForTile());
-
-    res.setData(ConstructClearResult{ groundFlags });
 
     return res;
 }

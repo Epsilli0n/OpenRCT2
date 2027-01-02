@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -46,9 +46,7 @@ namespace OpenRCT2::Ui::Windows
     // clang-format off
     static constexpr auto PatrolAreaWidgets = makeWidgets(
         makeWindowShim(kWindowTitle, kWindowSize),
-        makeWidget     ({27, 17}, {44, 32}, WidgetType::imgBtn,  WindowColour::primary , ImageId(SPR_LAND_TOOL_SIZE_0)                                  ), // preview box
-        makeRemapWidget({28, 18}, {16, 16}, WidgetType::trnBtn,  WindowColour::tertiary, SPR_LAND_TOOL_DECREASE,      STR_ADJUST_SMALLER_PATROL_AREA_TIP), // decrement size
-        makeRemapWidget({54, 32}, {16, 16}, WidgetType::trnBtn,  WindowColour::tertiary, SPR_LAND_TOOL_INCREASE,      STR_ADJUST_LARGER_PATROL_AREA_TIP )  // increment size
+        LandTool::makeToolSizeWidgets({ 27, 17 }, WindowColour::primary, STR_ADJUST_SMALLER_PATROL_AREA_TIP, STR_ADJUST_LARGER_PATROL_AREA_TIP) // NB: 3 widgets
     );
     // clang-format on
 

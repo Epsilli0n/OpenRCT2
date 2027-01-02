@@ -2429,14 +2429,6 @@ STR_5224    :Leid Scartála Marcaíochta
 STR_5225    :Leid Dífhostaithe Foirne
 STR_5226    :Leid Scriosta Ráille
 STR_5227    :Leid Fhorscríofa Sábhála
-STR_5228    :Príomhchomhéadan
-STR_5229    :Páirc
-STR_5230    :Uirlisí
-STR_5231    :Marcaíochtaí agus Aíonna
-STR_5232    :Eagarthóirí
-STR_5233    :Ilghnéitheacha
-STR_5234    :Leideanna
-STR_5235    :Socruithe
 STR_5236    :Fuinneog
 STR_5237    :Pailéad
 STR_5238    :Téama Reatha:
@@ -3883,3 +3875,22 @@ STR_7096    :Grúpa réamhshocraithe d’imreoirí nua:
 STR_7097    :Oscail an fhuinneog thaighde chun tuilleadh marcaíochtaí agus radharcra a thaighde, tosaíochtaí a shocrú agus ciste a shocrú.
 STR_7098    :Socraigh tosaíochtaí le haghaidh taighde ⁊ forbartha
 STR_7099    :Socraigh ciste le haghaidh taighde ⁊ forbartha
+STR_7100    :Ní féidir an comhad seo a shábháil…
+STR_7101    :Socruithe téama
+STR_7102    :Fuinneoga ginearálta
+STR_7103    :Fuinneoga lódála/sábhála
+STR_7104    :Fuinneoga páirce
+STR_7105    :Fuinneoga uirlisí
+STR_7106    :Fuinneoga marcaíochta
+STR_7107    :Fuinneoga aoi/foirne
+STR_7108    :Fuinneoga roghanna
+STR_7109    :Fuinneoga cleas/dífhabhtúcháin
+STR_7110    :Fuinneoga ilimreoirí
+STR_7111    :Fuinneoga eagarthóra
+STR_7112    :Fuinneoga leide
+STR_7113    :Athraigh toise mapa
+STR_7114    :Ní féidir socruithe marcaíochta a athrú…
+STR_7115    :Ní féidir tréimhse fhanachta a athrú…
+STR_7116    :Ní féidir eatramh scrúdaithe a athrú…
+STR_7117    :Ní féidir stíl cheoil a athrú…
+STR_7118    :Ní féidir saghas marcaíochta a athrú…

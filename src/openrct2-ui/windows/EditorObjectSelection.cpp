@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -1395,6 +1395,10 @@ namespace OpenRCT2::Ui::Windows
             // Draw object filename
             {
                 auto path = Path::GetFileName(listItem->repositoryItem->Path);
+                // This happens with unpacked JSON objects. Show the parent folder name to make them easier to distinguish.
+                if (path == "object.json")
+                    path = Path::getParentBasename(listItem->repositoryItem->Path);
+
                 auto ft = Formatter();
                 ft.Add<StringId>(STR_STRING);
                 ft.Add<const utf8*>(path.c_str());

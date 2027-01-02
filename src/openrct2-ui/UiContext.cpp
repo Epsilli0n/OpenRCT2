@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -832,6 +832,17 @@ private:
         SDL_SetWindowMinimumSize(_window, 720, 480);
         SetCursorTrap(Config::Get().general.trapCursor);
         _platformUiContext->SetWindowIcon(_window);
+
+        // Some platforms (Android) can have the window size stale, e.g. from different rotation.
+        // Query the actual window size.
+        int32_t actualWidth = 0;
+        int32_t actualHeight = 0;
+        SDL_GetWindowSize(_window, &actualWidth, &actualHeight);
+        if (actualWidth > 0 && actualHeight > 0)
+        {
+            width = actualWidth;
+            height = actualHeight;
+        }
 
         // Initialise the surface, palette and draw buffer
         DrawingEngineInit();

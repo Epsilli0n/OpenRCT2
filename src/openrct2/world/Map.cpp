@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -49,6 +49,7 @@
 #include "tile_element/SmallSceneryElement.h"
 #include "tile_element/SurfaceElement.h"
 #include "tile_element/TrackElement.h"
+#include "tile_element/WallElement.h"
 
 namespace OpenRCT2
 {
@@ -85,6 +86,7 @@ namespace OpenRCT2
     static size_t _tileElementsInUse;
     static size_t _tileElementsInUseStash;
     static TileCoordsXY _mapSizeStash;
+    static std::vector<Banner> _bannersStash;
 
     void StashMap()
     {
@@ -93,6 +95,8 @@ namespace OpenRCT2
         _tileElementsStash = std::move(gameState.tileElements);
         _mapSizeStash = gameState.mapSize;
         _tileElementsInUseStash = _tileElementsInUse;
+        _bannersStash = std::move(gameState.banners);
+        gameState.banners.clear();
     }
 
     void UnstashMap()
@@ -102,6 +106,7 @@ namespace OpenRCT2
         gameState.tileElements = std::move(_tileElementsStash);
         gameState.mapSize = _mapSizeStash;
         _tileElementsInUse = _tileElementsInUseStash;
+        gameState.banners = std::move(_bannersStash);
     }
 
     CoordsXY GetMapSizeUnits()
@@ -370,16 +375,13 @@ namespace OpenRCT2
 
     TileElement* MapGetFirstTileElementWithBaseHeightBetween(const TileCoordsXYRangedZ& loc, TileElementType type)
     {
-        TileElement* tileElement = MapGetFirstElementAt(loc);
-        if (tileElement == nullptr)
-            return nullptr;
-        do
+        for (auto* tileElement : TileElementsView(loc))
         {
             if (tileElement->getType() != type)
                 continue;
             if (tileElement->baseHeight >= loc.baseZ && tileElement->baseHeight <= loc.clearanceZ)
                 return tileElement;
-        } while (!(tileElement++)->isLastForTile());
+        }
 
         return nullptr;
     }
@@ -691,36 +693,28 @@ namespace OpenRCT2
      */
     bool MapCoordIsConnected(const TileCoordsXYZ& loc, Direction faceDirection)
     {
-        TileElement* tileElement = MapGetFirstElementAt(loc);
-
-        if (tileElement == nullptr)
-            return false;
-
-        do
+        for (auto* pathElement : TileElementsView<PathElement>(loc))
         {
-            if (tileElement->getType() != TileElementType::path)
-                continue;
+            Direction slopeDirection = pathElement->getSlopeDirection();
 
-            Direction slopeDirection = tileElement->asPath()->getSlopeDirection();
-
-            if (tileElement->asPath()->isSloped())
+            if (pathElement->isSloped())
             {
                 if (slopeDirection == faceDirection)
                 {
-                    if (loc.z == tileElement->baseHeight + 2)
+                    if (loc.z == pathElement->baseHeight + 2)
                         return true;
                 }
-                else if (DirectionReverse(slopeDirection) == faceDirection && loc.z == tileElement->baseHeight)
+                else if (DirectionReverse(slopeDirection) == faceDirection && loc.z == pathElement->baseHeight)
                 {
                     return true;
                 }
             }
             else
             {
-                if (loc.z == tileElement->baseHeight && (tileElement->asPath()->getEdges() & (1 << faceDirection)))
+                if (loc.z == pathElement->baseHeight && (pathElement->getEdges() & (1 << faceDirection)))
                     return true;
             }
-        } while (!(tileElement++)->isLastForTile());
+        }
 
         return false;
     }
@@ -1544,25 +1538,18 @@ namespace OpenRCT2
     EntranceElement* MapGetParkEntranceElementAt(const CoordsXYZ& entranceCoords, bool ghost)
     {
         auto entranceTileCoords = TileCoordsXYZ(entranceCoords);
-        TileElement* tileElement = MapGetFirstElementAt(entranceCoords);
-        if (tileElement != nullptr)
+        for (auto* entranceElement : TileElementsView<EntranceElement>(entranceCoords))
         {
-            do
-            {
-                if (tileElement->getType() != TileElementType::entrance)
-                    continue;
+            if (entranceElement->baseHeight != entranceTileCoords.z)
+                continue;
 
-                if (tileElement->baseHeight != entranceTileCoords.z)
-                    continue;
+            if (entranceElement->getEntranceType() != EntranceType::parkEntrance)
+                continue;
 
-                if (tileElement->asEntrance()->getEntranceType() != EntranceType::parkEntrance)
-                    continue;
+            if (!ghost && entranceElement->isGhost())
+                continue;
 
-                if (!ghost && tileElement->isGhost())
-                    continue;
-
-                return tileElement->asEntrance();
-            } while (!(tileElement++)->isLastForTile());
+            return entranceElement;
         }
         return nullptr;
     }
@@ -1570,25 +1557,18 @@ namespace OpenRCT2
     EntranceElement* MapGetRideEntranceElementAt(const CoordsXYZ& entranceCoords, bool ghost)
     {
         auto entranceTileCoords = TileCoordsXYZ{ entranceCoords };
-        TileElement* tileElement = MapGetFirstElementAt(entranceCoords);
-        if (tileElement != nullptr)
+        for (auto* entranceElement : TileElementsView<EntranceElement>(entranceCoords))
         {
-            do
-            {
-                if (tileElement->getType() != TileElementType::entrance)
-                    continue;
+            if (entranceElement->baseHeight != entranceTileCoords.z)
+                continue;
 
-                if (tileElement->baseHeight != entranceTileCoords.z)
-                    continue;
+            if (entranceElement->getEntranceType() != EntranceType::rideEntrance)
+                continue;
 
-                if (tileElement->asEntrance()->getEntranceType() != EntranceType::rideEntrance)
-                    continue;
+            if (!ghost && entranceElement->isGhost())
+                continue;
 
-                if (!ghost && tileElement->isGhost())
-                    continue;
-
-                return tileElement->asEntrance();
-            } while (!(tileElement++)->isLastForTile());
+            return entranceElement;
         }
         return nullptr;
     }
@@ -1596,25 +1576,18 @@ namespace OpenRCT2
     EntranceElement* MapGetRideExitElementAt(const CoordsXYZ& exitCoords, bool ghost)
     {
         auto exitTileCoords = TileCoordsXYZ{ exitCoords };
-        TileElement* tileElement = MapGetFirstElementAt(exitCoords);
-        if (tileElement != nullptr)
+        for (auto* entranceElement : TileElementsView<EntranceElement>(exitCoords))
         {
-            do
-            {
-                if (tileElement->getType() != TileElementType::entrance)
-                    continue;
+            if (entranceElement->baseHeight != exitTileCoords.z)
+                continue;
 
-                if (tileElement->baseHeight != exitTileCoords.z)
-                    continue;
+            if (entranceElement->getEntranceType() != EntranceType::rideExit)
+                continue;
 
-                if (tileElement->asEntrance()->getEntranceType() != EntranceType::rideExit)
-                    continue;
+            if (!ghost && entranceElement->isGhost())
+                continue;
 
-                if (!ghost && tileElement->isGhost())
-                    continue;
-
-                return tileElement->asEntrance();
-            } while (!(tileElement++)->isLastForTile());
+            return entranceElement;
         }
         return nullptr;
     }
@@ -1622,22 +1595,16 @@ namespace OpenRCT2
     SmallSceneryElement* MapGetSmallSceneryElementAt(const CoordsXYZ& sceneryCoords, int32_t type, uint8_t quadrant)
     {
         auto sceneryTileCoords = TileCoordsXYZ{ sceneryCoords };
-        TileElement* tileElement = MapGetFirstElementAt(sceneryCoords);
-        if (tileElement != nullptr)
+        for (auto* sceneryElement : TileElementsView<SmallSceneryElement>(sceneryCoords))
         {
-            do
-            {
-                if (tileElement->getType() != TileElementType::smallScenery)
-                    continue;
-                if (tileElement->asSmallScenery()->getSceneryQuadrant() != quadrant)
-                    continue;
-                if (tileElement->baseHeight != sceneryTileCoords.z)
-                    continue;
-                if (tileElement->asSmallScenery()->getEntryIndex() != type)
-                    continue;
+            if (sceneryElement->getSceneryQuadrant() != quadrant)
+                continue;
+            if (sceneryElement->baseHeight != sceneryTileCoords.z)
+                continue;
+            if (sceneryElement->getEntryIndex() != type)
+                continue;
 
-                return tileElement->asSmallScenery();
-            } while (!(tileElement++)->isLastForTile());
+            return sceneryElement;
         }
         return nullptr;
     }
@@ -1851,18 +1818,13 @@ namespace OpenRCT2
      */
     TrackElement* MapGetTrackElementAt(const CoordsXYZ& trackPos)
     {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
-        if (tileElement == nullptr)
-            return nullptr;
-        do
+        for (auto* trackElement : TileElementsView<TrackElement>(trackPos))
         {
-            if (tileElement->getType() != TileElementType::track)
-                continue;
-            if (tileElement->getBaseZ() != trackPos.z)
+            if (trackElement->getBaseZ() != trackPos.z)
                 continue;
 
-            return tileElement->asTrack();
-        } while (!(tileElement++)->isLastForTile());
+            return trackElement;
+        }
 
         return nullptr;
     }
@@ -1873,23 +1835,18 @@ namespace OpenRCT2
      * @param y y units, not tiles.
      * @param z Base height.
      */
-    TileElement* MapGetTrackElementAtOfType(const CoordsXYZ& trackPos, TrackElemType trackType)
+    TrackElement* MapGetTrackElementAtOfType(const CoordsXYZ& trackPos, TrackElemType trackType)
     {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
-        if (tileElement == nullptr)
-            return nullptr;
         auto trackTilePos = TileCoordsXYZ{ trackPos };
-        do
+        for (auto* trackElement : TileElementsView<TrackElement>(trackPos))
         {
-            if (tileElement->getType() != TileElementType::track)
+            if (trackElement->baseHeight != trackTilePos.z)
                 continue;
-            if (tileElement->baseHeight != trackTilePos.z)
-                continue;
-            if (tileElement->asTrack()->getTrackType() != trackType)
+            if (trackElement->getTrackType() != trackType)
                 continue;
 
-            return tileElement;
-        } while (!(tileElement++)->isLastForTile());
+            return trackElement;
+        }
 
         return nullptr;
     }
@@ -1900,25 +1857,22 @@ namespace OpenRCT2
      * @param y y units, not tiles.
      * @param z Base height.
      */
-    TileElement* MapGetTrackElementAtOfTypeSeq(const CoordsXYZ& trackPos, TrackElemType trackType, int32_t sequence)
+    TrackElement* MapGetTrackElementAtOfTypeSeq(const CoordsXYZ& trackPos, TrackElemType trackType, int32_t sequence)
     {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
         auto trackTilePos = TileCoordsXYZ{ trackPos };
-        do
+        for (auto* trackElement : TileElementsView<TrackElement>(trackPos))
         {
-            if (tileElement == nullptr)
+            if (trackElement == nullptr)
                 break;
-            if (tileElement->getType() != TileElementType::track)
+            if (trackElement->baseHeight != trackTilePos.z)
                 continue;
-            if (tileElement->baseHeight != trackTilePos.z)
+            if (trackElement->getTrackType() != trackType)
                 continue;
-            if (tileElement->asTrack()->getTrackType() != trackType)
-                continue;
-            if (tileElement->asTrack()->getSequenceIndex() != sequence)
+            if (trackElement->getSequenceIndex() != sequence)
                 continue;
 
-            return tileElement;
-        } while (!(tileElement++)->isLastForTile());
+            return trackElement;
+        }
 
         return nullptr;
     }
@@ -1935,6 +1889,7 @@ namespace OpenRCT2
                 continue;
             return trackElement;
         }
+
         return nullptr;
     }
 
@@ -1952,34 +1907,6 @@ namespace OpenRCT2
                 continue;
             return trackElement;
         }
-        return nullptr;
-    }
-
-    /**
-     * Gets the track element at x, y, z that is the given track type and sequence.
-     * @param x x units, not tiles.
-     * @param y y units, not tiles.
-     * @param z Base height.
-     */
-    TileElement* MapGetTrackElementAtOfTypeFromRide(const CoordsXYZ& trackPos, TrackElemType trackType, RideId rideIndex)
-    {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
-        if (tileElement == nullptr)
-            return nullptr;
-        auto trackTilePos = TileCoordsXYZ{ trackPos };
-        do
-        {
-            if (tileElement->getType() != TileElementType::track)
-                continue;
-            if (tileElement->baseHeight != trackTilePos.z)
-                continue;
-            if (tileElement->asTrack()->getRideIndex() != rideIndex)
-                continue;
-            if (tileElement->asTrack()->getTrackType() != trackType)
-                continue;
-
-            return tileElement;
-        } while (!(tileElement++)->isLastForTile());
 
         return nullptr;
     }
@@ -1990,46 +1917,61 @@ namespace OpenRCT2
      * @param y y units, not tiles.
      * @param z Base height.
      */
-    TileElement* MapGetTrackElementAtFromRide(const CoordsXYZ& trackPos, RideId rideIndex)
+    TrackElement* MapGetTrackElementAtOfTypeFromRide(const CoordsXYZ& trackPos, TrackElemType trackType, RideId rideIndex)
     {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
-        if (tileElement == nullptr)
-            return nullptr;
         auto trackTilePos = TileCoordsXYZ{ trackPos };
-        do
+        for (auto* trackElement : TileElementsView<TrackElement>(trackPos))
         {
-            if (tileElement->getType() != TileElementType::track)
+            if (trackElement->baseHeight != trackTilePos.z)
                 continue;
-            if (tileElement->baseHeight != trackTilePos.z)
+            if (trackElement->getRideIndex() != rideIndex)
                 continue;
-            if (tileElement->asTrack()->getRideIndex() != rideIndex)
+            if (trackElement->getTrackType() != trackType)
                 continue;
 
-            return tileElement;
-        } while (!(tileElement++)->isLastForTile());
+            return trackElement;
+        }
 
         return nullptr;
     }
 
-    TileElement* MapGetTrackElementAtBeforeSurfaceFromRide(const CoordsXYZ& trackPos, const RideId rideIndex)
+    /**
+     * Gets the track element at x, y, z that is the given track type and sequence.
+     * @param x x units, not tiles.
+     * @param y y units, not tiles.
+     * @param z Base height.
+     */
+    TrackElement* MapGetTrackElementAtFromRide(const CoordsXYZ& trackPos, RideId rideIndex)
     {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
-        if (tileElement == nullptr)
-            return nullptr;
+        auto trackTilePos = TileCoordsXYZ{ trackPos };
+        for (auto* trackElement : TileElementsView<TrackElement>(trackPos))
+        {
+            if (trackElement->baseHeight != trackTilePos.z)
+                continue;
+            if (trackElement->getRideIndex() != rideIndex)
+                continue;
 
-        do
+            return trackElement;
+        }
+
+        return nullptr;
+    }
+
+    TrackElement* MapGetTrackElementAtBeforeSurfaceFromRide(const CoordsXYZ& trackPos, const RideId rideIndex)
+    {
+        for (auto* tileElement : TileElementsView(trackPos))
         {
             if (tileElement->getType() == TileElementType::surface)
             {
                 return nullptr;
             }
 
-            if (tileElement->getType() == TileElementType::track && tileElement->getBaseZ() == trackPos.z
-                && tileElement->asTrack()->getRideIndex() == rideIndex)
+            auto* trackElement = tileElement->asTrack();
+            if (trackElement != nullptr && tileElement->getBaseZ() == trackPos.z && trackElement->getRideIndex() == rideIndex)
             {
-                return tileElement;
+                return trackElement;
             }
-        } while (!(tileElement++)->isLastForTile());
+        }
 
         return nullptr;
     }
@@ -2041,25 +1983,20 @@ namespace OpenRCT2
      * @param z Base height.
      * @param direction The direction (0 - 3).
      */
-    TileElement* MapGetTrackElementAtWithDirectionFromRide(const CoordsXYZD& trackPos, RideId rideIndex)
+    TrackElement* MapGetTrackElementAtWithDirectionFromRide(const CoordsXYZD& trackPos, RideId rideIndex)
     {
-        TileElement* tileElement = MapGetFirstElementAt(trackPos);
-        if (tileElement == nullptr)
-            return nullptr;
         auto trackTilePos = TileCoordsXYZ{ trackPos };
-        do
+        for (auto* trackElement : TileElementsView<TrackElement>(trackPos))
         {
-            if (tileElement->getType() != TileElementType::track)
+            if (trackElement->baseHeight != trackTilePos.z)
                 continue;
-            if (tileElement->baseHeight != trackTilePos.z)
+            if (trackElement->getRideIndex() != rideIndex)
                 continue;
-            if (tileElement->asTrack()->getRideIndex() != rideIndex)
-                continue;
-            if (tileElement->getDirection() != trackPos.direction)
+            if (trackElement->getDirection() != trackPos.direction)
                 continue;
 
-            return tileElement;
-        } while (!(tileElement++)->isLastForTile());
+            return trackElement;
+        }
 
         return nullptr;
     }
@@ -2086,20 +2023,15 @@ namespace OpenRCT2
     WallElement* MapGetWallElementAt(const CoordsXYZD& wallCoords)
     {
         auto tileWallCoords = TileCoordsXYZ(wallCoords);
-        TileElement* tileElement = MapGetFirstElementAt(wallCoords);
-        if (tileElement == nullptr)
-            return nullptr;
-        do
+        for (auto* wallElement : TileElementsView<WallElement>(wallCoords))
         {
-            if (tileElement->getType() != TileElementType::wall)
+            if (wallElement->baseHeight != tileWallCoords.z)
                 continue;
-            if (tileElement->baseHeight != tileWallCoords.z)
-                continue;
-            if (tileElement->getDirection() != wallCoords.direction)
+            if (wallElement->getDirection() != wallCoords.direction)
                 continue;
 
-            return tileElement->asWall();
-        } while (!(tileElement++)->isLastForTile());
+            return wallElement;
+        }
         return nullptr;
     }
 

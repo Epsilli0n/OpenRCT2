@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -2027,10 +2027,10 @@ namespace OpenRCT2::RCT2
                 // ride is on. It's possible to create unwanted behavior if a user layers spinning control track on top of
                 // booster track but this is unlikely since only two rides have spinning control track - by default they load as
                 // booster.
-                TileElement* tileElement2 = MapGetTrackElementAtOfTypeSeq(
+                TrackElement* trackElement = MapGetTrackElementAtOfTypeSeq(
                     dst->TrackLocation, TrackElemType::rotationControlToggle, 0);
 
-                if (tileElement2 != nullptr)
+                if (trackElement != nullptr)
                     dst->SetTrackType(TrackElemType::rotationControlToggle);
             }
             else if (src->GetTrackType() == RCT12::TrackElemType::blockBrakes)

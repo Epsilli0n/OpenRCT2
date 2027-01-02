@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -104,7 +104,7 @@ namespace OpenRCT2::GameActions
             // In query we just want to see if we can obtain a sprite slot.
             gameState.entities.entityRemove(newPeep);
 
-            res.setData(StaffHireNewActionResult{ EntityId::GetNull() });
+            res.setData<StaffHireNewActionResult>(EntityId::GetNull());
         }
         else
         {
@@ -209,7 +209,7 @@ namespace OpenRCT2::GameActions
             newPeep->staffMowingTimeout = 0;
             newPeep->patrolInfo = nullptr;
 
-            res.setData(StaffHireNewActionResult{ newPeep->id });
+            res.setData<StaffHireNewActionResult>(newPeep->id);
         }
 
         return res;

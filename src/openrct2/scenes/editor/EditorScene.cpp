@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -136,7 +136,7 @@ bool EditorScene::LoadLandscape(const utf8* path)
     auto* windowMgr = Ui::GetWindowManager();
     windowMgr->CloseAll();
 
-    if (!_context.LoadParkFromFile(path))
+    if (!GetContext().LoadParkFromFile(path))
         return false;
 
     clearMapForEditing();
@@ -154,7 +154,7 @@ bool EditorScene::LoadLandscape(const utf8* path)
 void EditorScene::AfterLoadCleanup()
 {
     // TODO: replace with dedicated scene
-    auto* sceneMgr = _context.GetSceneManager();
+    auto* sceneMgr = GetContext().GetSceneManager();
     sceneMgr->setActiveScene(sceneMgr->getScenarioEditorScene());
 
     getGameState().editorStep = Editor::Step::landscapeEditor;

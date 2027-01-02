@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -212,7 +212,10 @@ namespace OpenRCT2::Ui::Windows
                 if (y > rt.y + rt.height)
                     break;
                 if (y + 11 < rt.y)
+                {
+                    y += ItemHeight;
                     continue;
+                }
 
                 auto isSelected = i == _selectedIndex;
                 auto isHighlighted = i == _highlightedIndex;

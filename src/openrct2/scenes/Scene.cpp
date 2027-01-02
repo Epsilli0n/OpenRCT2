@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -19,25 +19,12 @@ Scene::Scene(IContext& context)
 {
 }
 
-IContext& Scene::GetContext()
+IContext& Scene::GetContext() const
 {
     return _context;
 }
 
-GameState_t& Scene::getGameState()
+GameState_t& Scene::getGameState() const
 {
     return OpenRCT2::getGameState();
-}
-
-void Scene::FinishScene()
-{
-    if (_onComplete != nullptr)
-    {
-        _onComplete();
-    }
-}
-
-void Scene::SetOnComplete(std::function<void()> onComplete)
-{
-    _onComplete = onComplete;
 }

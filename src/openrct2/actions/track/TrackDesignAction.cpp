@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -135,7 +135,7 @@ namespace OpenRCT2::GameActions
         }
 
         res.cost = queryRes.cost;
-        res.setData(RideId{ RideId::GetNull() });
+        res.setData<RideId>(RideId::GetNull());
 
         return res;
     }
@@ -276,7 +276,7 @@ namespace OpenRCT2::GameActions
             r = ExecuteNested(&gameAction, gameState);
         }
         res.cost = execRes.cost;
-        res.setData(RideId{ ride->id });
+        res.setData<RideId>(ride->id);
 
         return res;
     }

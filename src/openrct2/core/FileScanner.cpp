@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -169,7 +169,7 @@ private:
         newState.path = directory;
         newState.index = -1;
         getDirectoryChildren(newState.listing, directory);
-        _directoryStack.push(newState);
+        _directoryStack.push(std::move(newState));
     }
 
     static std::vector<std::string> getPatterns(const std::string& delimitedPatterns)
@@ -212,7 +212,7 @@ public:
     void getDirectoryChildren(std::vector<DirectoryChild>& children, const std::string& path) override
     {
         auto pattern = path + "\\*";
-        auto wPattern = String::toWideChar(pattern.c_str());
+        auto wPattern = String::toWideChar(pattern);
 
         WIN32_FIND_DATAW findData;
         HANDLE hFile = FindFirstFileW(wPattern.c_str(), &findData);

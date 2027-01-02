@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -9,7 +9,6 @@
 
 #pragma once
 
-#include "../../core/JobPool.h"
 #include "../Scene.h"
 
 namespace OpenRCT2
@@ -17,17 +16,10 @@ namespace OpenRCT2
     class PreloaderScene final : public Scene
     {
     public:
-        PreloaderScene(IContext& context);
+        using Scene::Scene;
 
         void Load() override;
         void Tick() override;
         void Stop() override;
-        void AddJob(const std::function<void()>& fn)
-        {
-            _jobs.AddTask(fn);
-        }
-
-    private:
-        JobPool _jobs;
     };
 } // namespace OpenRCT2

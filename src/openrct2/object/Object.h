@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -86,6 +86,11 @@ namespace OpenRCT2
 
         ObjectSourceGame GetSourceGame() const
         {
+            // There are at least two scenery groups that incorrectly claim to be vanilla objects.
+            // To ensure they still get loaded, and exported with saves, override the source game.
+            if (flags == 0x00000087)
+                return ObjectSourceGame::custom;
+
             return static_cast<ObjectSourceGame>((flags & 0xF0) >> 4);
         }
 

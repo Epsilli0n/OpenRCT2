@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -611,6 +611,25 @@ namespace OpenRCT2
         for (int32_t i = 0; i < numStations; i++)
             totalLength += stations[i].segmentLength;
         return totalLength;
+    }
+
+    /**
+     * Calculates how much of the tested track is sheltered in eighths.
+     */
+    uint8_t Ride::getTrackShelteredEighths() const
+    {
+        const int32_t lengthEighth = getTotalLength() / 8;
+        int32_t lengthCounter = lengthEighth;
+        uint8_t trackShelteredEighths = 0;
+        for (int32_t i = 0; i < 7; i++)
+        {
+            if (shelteredLength >= lengthCounter)
+            {
+                lengthCounter += lengthEighth;
+                trackShelteredEighths++;
+            }
+        }
+        return trackShelteredEighths;
     }
 
     int32_t Ride::getTotalTime() const
@@ -1746,7 +1765,7 @@ namespace OpenRCT2
             if (musicObj != nullptr)
             {
                 auto numTracks = musicObj->GetTrackCount();
-                ride.musicTuneId = static_cast<uint8_t>(UtilRand() % numTracks);
+                ride.musicTuneId = static_cast<uint8_t>(ScenarioRand() % numTracks);
                 ride.musicPosition = 0;
             }
             return;
@@ -3346,14 +3365,14 @@ namespace OpenRCT2
                     [[fallthrough]];
                 case TrackElemType::diagBlockBrakes:
                 {
-                    TileElement* tileElement = MapGetTrackElementAtOfTypeSeq(
+                    TrackElement* tileElement = MapGetTrackElementAtOfTypeSeq(
                         { trackBeginEnd.begin_x, trackBeginEnd.begin_y, trackBeginEnd.begin_z }, trackType, 0);
 
                     if (tileElement != nullptr)
                     {
                         outXYElement->x = trackBeginEnd.begin_x;
                         outXYElement->y = trackBeginEnd.begin_y;
-                        outXYElement->element = tileElement;
+                        outXYElement->element = tileElement->as<TileElement>();
                         return;
                     }
                     break;
@@ -3577,11 +3596,11 @@ namespace OpenRCT2
             if (trackStart.isNull())
                 continue;
 
-            TileElement* tileElement = MapGetTrackElementAtOfType(trackStart, TrackElemType::endStation);
-            if (tileElement == nullptr)
+            TrackElement* trackElement = MapGetTrackElementAtOfType(trackStart, TrackElemType::endStation);
+            if (trackElement == nullptr)
                 continue;
 
-            *output = { trackStart.x, trackStart.y, tileElement };
+            *output = { trackStart.x, trackStart.y, trackElement->as<TileElement>() };
             return true;
         }
         return false;

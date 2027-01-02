@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -31,8 +31,7 @@ void Plugin::SetCode(std::string_view code)
 static JSValue registerPlugin(JSContext* ctx, JSValue thisVal, int argc, JSValue* argv)
 {
     Plugin* plugin = static_cast<Plugin*>(JS_GetContextOpaque(ctx));
-    plugin->SetMetadata(argv[0]);
-    return JS_UNDEFINED;
+    return plugin->SetMetadata(ctx, argv);
 }
 
 void Plugin::Load()
@@ -49,11 +48,6 @@ void Plugin::LoadMetaData()
 
 void Plugin::LoadInternal(bool metadataOnly)
 {
-    if (_context)
-    {
-        JS_FreeContext(_context);
-    }
-
     if (!_path.empty())
     {
         LoadCodeFromFile();
@@ -78,6 +72,7 @@ void Plugin::LoadInternal(bool metadataOnly)
         JS_FreeValue(_context, exceptionVal);
         JS_FreeValue(_context, res);
         JS_FreeContext(_context);
+        _context = nullptr;
         throw std::runtime_error("Failed to load plug-in script: " + _path + "\n" + details);
     }
     JS_FreeValue(_context, res);
@@ -125,13 +120,11 @@ void Plugin::StopEnd()
 
 void Plugin::Unload()
 {
-    if (!_context)
+    if (_context != nullptr)
     {
-        throw std::runtime_error("Plugin is not loaded");
+        JS_FreeContext(_context);
+        _context = nullptr;
     }
-
-    JS_FreeContext(_context);
-    _context = nullptr;
 
     // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=105937, fixed in GCC13
     #if defined(__GNUC__) && !defined(__clang__)
@@ -163,64 +156,73 @@ std::string Plugin::TryGetString(const JSValue value, const char* property, cons
     return str;
 }
 
-void Plugin::SetMetadata(const JSValue obj)
+JSValue Plugin::SetMetadata(JSContext* ctx, JSValue* argv)
 {
+    JS_UNPACK_OBJECT(obj, ctx, argv[0]);
+
     PluginMetadata metadata{};
-    if (JS_IsObject(obj))
+
+    try
     {
         metadata.Name = TryGetString(obj, "name", "Plugin name not specified.");
         metadata.Version = TryGetString(obj, "version", "Plugin version not specified.");
         metadata.Type = ParsePluginType(TryGetString(obj, "type", "Plugin type not specified."));
-
-        const JSValue licence = JS_GetPropertyStr(_context, obj, "licence");
-        int64_t licenseLen = -1;
-        if (!JS_IsString(licence) || JS_GetLength(_context, licence, &licenseLen) == -1 || licenseLen == 0)
-        {
-            LOG_ERROR("Plugin %s does not specify a licence", _metadata.Name.c_str());
-        }
-        JS_FreeValue(_context, licence);
-
-        const JSValue minApiVersion = JS_GetPropertyStr(_context, obj, "minApiVersion");
-        if (JS_IsNumber(minApiVersion))
-        {
-            int64_t val = -1;
-            JS_ToInt64(_context, &val, minApiVersion);
-            metadata.MinApiVersion = val;
-        }
-        JS_FreeValue(_context, minApiVersion);
-
-        const JSValue targetApiVersion = JS_GetPropertyStr(_context, obj, "targetApiVersion");
-        if (JS_IsNumber(targetApiVersion))
-        {
-            int64_t val = -1;
-            JS_ToInt64(_context, &val, targetApiVersion);
-            metadata.TargetApiVersion = val;
-        }
-        else
-        {
-            LOG_ERROR(
-                u8"Plug-in “%s” does not specify a target API version or specifies it incorrectly. Emulating deprecated APIs.",
-                metadata.Name.c_str());
-        }
-        JS_FreeValue(_context, targetApiVersion);
-
-        const JSValue authors = JS_GetPropertyStr(_context, obj, "authors");
-        if (JS_IsArray(authors))
-        {
-            JSIterateArray(_context, authors, [&metadata](JSContext* ctx2, JSValue val) {
-                if (JS_IsString(val))
-                    metadata.Authors.emplace_back(JSToStdString(ctx2, val));
-            });
-        }
-        else if (JS_IsString(authors))
-        {
-            metadata.Authors = { JSToStdString(_context, authors) };
-        }
-        JS_FreeValue(_context, authors);
-
-        metadata.Main = JSToCallback(_context, obj, "main");
     }
-    _metadata = metadata;
+    catch (const std::exception&)
+    {
+        return JS_EXCEPTION;
+    }
+
+    const JSValue licence = JS_GetPropertyStr(_context, obj, "licence");
+    int64_t licenceLen;
+    if (!JS_IsString(licence) || JS_GetLength(_context, licence, &licenceLen) < 0 || licenceLen == 0)
+    {
+        LOG_ERROR("Plugin %s does not specify a licence", _metadata.Name.c_str());
+    }
+    JS_FreeValue(_context, licence);
+
+    const JSValue minApiVersion = JS_GetPropertyStr(_context, obj, "minApiVersion");
+    if (JS_IsNumber(minApiVersion))
+    {
+        int64_t val = -1;
+        JS_ToInt64(_context, &val, minApiVersion);
+        metadata.MinApiVersion = val;
+    }
+    JS_FreeValue(_context, minApiVersion);
+
+    const JSValue targetApiVersion = JS_GetPropertyStr(_context, obj, "targetApiVersion");
+    if (JS_IsNumber(targetApiVersion))
+    {
+        int64_t val = -1;
+        JS_ToInt64(_context, &val, targetApiVersion);
+        metadata.TargetApiVersion = val;
+    }
+    else
+    {
+        LOG_ERROR(
+            u8"Plug-in “%s” does not specify a target API version or specifies it incorrectly. Emulating deprecated APIs.",
+            metadata.Name.c_str());
+    }
+    JS_FreeValue(_context, targetApiVersion);
+
+    const JSValue authors = JS_GetPropertyStr(_context, obj, "authors");
+    if (JS_IsArray(authors))
+    {
+        JSIterateArray(_context, authors, [&metadata](JSContext* ctx2, JSValue val) {
+            if (JS_IsString(val))
+                metadata.Authors.emplace_back(JSToStdString(ctx2, val));
+        });
+    }
+    else if (JS_IsString(authors))
+    {
+        metadata.Authors = { JSToStdString(_context, authors) };
+    }
+    JS_FreeValue(_context, authors);
+
+    metadata.Main = JSToCallback(_context, obj, "main");
+    _metadata = std::move(metadata);
+
+    return JS_UNDEFINED;
 }
 
 PluginType Plugin::ParsePluginType(std::string_view type)

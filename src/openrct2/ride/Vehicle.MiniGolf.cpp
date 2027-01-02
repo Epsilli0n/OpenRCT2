@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (c) 2014-2026 OpenRCT2 developers
+ * Copyright (c) 2014-2027 OpenRCT2 developers
  *
  * For a complete list of all authors, please refer to contributors.md
  * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
@@ -235,7 +235,8 @@ void OpenRCT2::RideUpdateMeasurementsSpecialElements_MiniGolf(Ride& ride, const 
         {
             CoordsXYZ trackPos;
             Direction direction;
-            auto* tileElement = MapGetTrackElementAtOfTypeSeq(TrackLocation, GetTrackType(), 0);
+            auto* trackElement = MapGetTrackElementAtOfTypeSeq(TrackLocation, GetTrackType(), 0);
+            auto* tileElement = trackElement->as<TileElement>();
             CoordsXYE output;
             int32_t outZ{};
             int32_t outDirection{};
@@ -431,7 +432,8 @@ void OpenRCT2::RideUpdateMeasurementsSpecialElements_MiniGolf(Ride& ride, const 
     {
         if (track_progress == 0)
         {
-            auto tileElement = MapGetTrackElementAtOfTypeSeq(TrackLocation, GetTrackType(), 0);
+            auto* trackElement = MapGetTrackElementAtOfTypeSeq(TrackLocation, GetTrackType(), 0);
+            auto* tileElement = trackElement->as<TileElement>();
             TrackBeginEnd trackBeginEnd;
             if (!trackBlockGetPrevious({ TrackLocation, tileElement }, &trackBeginEnd))
             {
