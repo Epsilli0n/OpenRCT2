@@ -182,7 +182,6 @@ namespace OpenRCT2::Scripting
     JSValue ScTile::removeElement(JSContext* ctx, JSValue thisValue, int argc, JSValue* argv)
     {
         JS_THROW_IF_GAME_STATE_NOT_MUTABLE();
-        SmartPathfinding::Invalidate(getGameState());
         JS_UNPACK_UINT32(index, ctx, argv[0]);
         auto coords = GetCoordinates(thisValue);
         auto first = MapGetFirstElementAt(coords);

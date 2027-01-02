@@ -340,6 +340,39 @@ TEST_F(SmartPathfindingTests, InvalidatesRememberedRoutesWhenPathsAreRemoved)
 }
 
 #ifdef ENABLE_SCRIPTING
+TEST_F(SmartPathfindingTests, ScriptRemovalInvalidatesRoutesOnlyWhenAnElementIsRemoved)
+{
+    Line({ 10, 10, 14 }, { 13, 10, 14 });
+    auto& engine = context->GetScriptEngine();
+    engine.AddNetworkPlugin(R"(
+        registerPlugin({
+            name: 'smart-navigation-removal-test', version: '1.0.0', authors: ['test'],
+            type: 'remote', licence: 'MIT', targetApiVersion: 124,
+            main: function() {
+                let firstAttempt = true;
+                context.subscribe('interval.tick', function() {
+                    const tile = map.getTile(11, 10);
+                    const index = firstAttempt ? tile.numElements : tile.elements.findIndex(e => e.type === 'footpath');
+                    firstAttempt = false;
+                    tile.removeElement(index);
+                });
+            }
+        });
+    )");
+    engine.LoadTransientPlugins();
+    engine.Tick();
+
+    ASSERT_EQ(Smart::Distance({ 10, 10, 14 }, { 13, 10, 14 }, true, RideId::GetNull()), 3u);
+    engine.GetHookEngine().Call(Scripting::HookType::intervalTick, true);
+    EXPECT_TRUE(getGameState().smartPathfinding.graphValid);
+    EXPECT_NE(MapGetPathElementAt({ 11, 10, 14 }), nullptr);
+
+    engine.GetHookEngine().Call(Scripting::HookType::intervalTick, true);
+    EXPECT_EQ(MapGetPathElementAt({ 11, 10, 14 }), nullptr);
+    EXPECT_FALSE(getGameState().smartPathfinding.graphValid);
+    EXPECT_EQ(Smart::Distance({ 10, 10, 14 }, { 13, 10, 14 }, true, RideId::GetNull()), Smart::kUnreachable);
+}
+
 TEST_F(SmartPathfindingTests, ScriptPathEditsRefreshRoutesImmediately)
 {
     Line({ 10, 10, 14 }, { 13, 10, 14 });
