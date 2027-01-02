@@ -537,9 +537,6 @@ namespace OpenRCT2::Ui::Windows
             if (widgetIndex != WIDX_RESEARCH_FUNDING_DROPDOWN_BUTTON || selectedIndex == -1)
                 return;
 
-            if (selectedIndex == -1)
-                return;
-
             const auto& gameState = getGameState();
             auto gameAction = GameActions::ParkSetResearchFundingAction(gameState.researchPriorities, selectedIndex);
             GameActions::Execute(&gameAction, getGameState());
